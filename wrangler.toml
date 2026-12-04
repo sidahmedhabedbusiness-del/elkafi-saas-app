@@ -5,7 +5,7 @@ compatibility_date = "2024-11-01"
 [vars]
 ROOT_DOMAIN = "elkafi.app"
 # ضع هنا بريدك الإلكتروني الذي سجلت به في المنصة لتفتح لك لوحة المالك (/admin)
-ADMIN_EMAIL = "REPLACE_WITH_YOUR_ADMIN_EMAIL"
+ADMIN_EMAIL = "sidahmedhabedbusiness@gmail.com"
 
 # أضف معرّف قاعدة D1 الخاصة بك هنا
 [[d1_databases]]
