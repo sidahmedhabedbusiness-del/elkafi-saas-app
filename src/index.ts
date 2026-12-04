@@ -124,46 +124,61 @@ app.use('/api/ai/*', async (c, next) => {
 
 // Workers AI: auto-generate site content & starter items
 app.post('/api/ai/generate-site', async (c) => {
-  if (!c.env.AI) {
-    return c.json({ error: 'ميزة Workers AI غير مفعلة في wrangler.toml' }, 503);
-  }
-  const user = c.get('user');
-  const { siteId } = await c.req.json<{ siteId?: string }>();
-  const site = await c.env.DB.prepare('SELECT * FROM sites WHERE id = ? AND owner_id = ?')
-    .bind(siteId || '', user.sub)
-    .first<SiteRecord>();
-  if (!site) return c.json({ error: 'Not found' }, 404);
+  try {
+    if (!c.env.AI) {
+      return c.json({ error: 'ميزة Workers AI غير مفعلة في wrangler.toml' }, 503);
+    }
+    const user = c.get('user');
+    const { siteId } = await c.req.json<{ siteId?: string }>();
+    const site = await c.env.DB.prepare('SELECT * FROM sites WHERE id = ? AND owner_id = ?')
+      .bind(siteId || '', user.sub)
+      .first<SiteRecord>();
+    if (!site) return c.json({ error: 'الموقع غير موجود' }, 404);
 
-  const prompt = `أنت خبير تسويق عربي. أنشئ محتوى احترافي لموقع بعنوان "${site.title}" في مجال "${site.category}".
-أعد JSON فقط بدون أي نص إضافي بهذا الشكل الدقيق:
-{"hero_title":"عنوان جذاب من 6 كلمات","hero_sub":"وصف من 12 كلمة","about_text":"نبذة قصيرة من جملتين","items":[{"name":"اسم عنصر 1","price":"1,200 MRU","badge":"مميز","description":"وصف مختصر"},{"name":"اسم عنصر 2","price":"800 MRU","badge":"جديد","description":"وصف مختصر"},{"name":"اسم عنصر 3","price":"1,500 MRU","badge":"","description":"وصف مختصر"}]}`;
+    const prompt = `أنت خبير تسويق. أنشئ محتوى لموقع بعنوان "${site.title}" في مجال "${site.category}".
+أعد كائن JSON فقط بدون أي شرح أو علامات markdown بهذا الشكل:
+{"hero_title":"عنوان جذاب من 6 كلمات","hero_sub":"وصف من 12 كلمة","about_text":"نبذة قصيرة من جملتين","items":[{"name":"عنصر 1","price":"1,200 MRU","badge":"مميز","description":"وصف مختصر"},{"name":"عنصر 2","price":"800 MRU","badge":"جديد","description":"وصف مختصر"},{"name":"عنصر 3","price":"1,500 MRU","badge":"","description":"وصف مختصر"}]}`;
 
-  const aiRes = await c.env.AI.run('@cf/meta/llama-3.1-8b-instruct', {
-    messages: [{ role: 'user', content: prompt }],
-  });
+    const aiRes: any = await c.env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
+      messages: [{ role: 'user', content: prompt }],
+      max_tokens: 700,
+    });
 
-  const raw = aiRes.response || '';
-  const match = raw.match(/\{[\s\S]*\}/);
-  if (!match) return c.json({ error: 'لم يتمكن الذكاء الاصطناعي من توليد JSON صالح، حاول مرة أخرى' }, 500);
+    const raw =
+      typeof aiRes?.response === 'string'
+        ? aiRes.response
+        : typeof aiRes?.response === 'object' && aiRes?.response !== null
+        ? JSON.stringify(aiRes.response)
+        : aiRes?.choices?.[0]?.message?.content || '';
 
-  const parsed = JSON.parse(match[0]);
-  await c.env.DB.prepare('UPDATE sites SET hero_title = ?, hero_sub = ?, about_text = ? WHERE id = ? AND owner_id = ?')
-    .bind(parsed.hero_title || site.hero_title, parsed.hero_sub || site.hero_sub, parsed.about_text || site.about_text, site.id, user.sub)
-    .run();
+    const cleaned = raw.replace(/```json|```/g, '').trim();
+    const match = cleaned.match(/\{[\s\S]*\}/);
+    if (!match) {
+      return c.json({ error: 'تعذر استخراج JSON من رد الذكاء الاصطناعي، حاول مرة أخرى' }, 500);
+    }
 
-  if (Array.isArray(parsed.items)) {
-    for (const it of parsed.items.slice(0, 4)) {
-      if (it?.name) {
-        await c.env.DB.prepare('INSERT INTO site_items (id, site_id, name, price, badge, description) VALUES (?, ?, ?, ?, ?, ?)')
-          .bind(crypto.randomUUID(), site.id, String(it.name), String(it.price || ''), String(it.badge || ''), String(it.description || ''))
-          .run();
+    const parsed = JSON.parse(match[0]);
+    await c.env.DB.prepare('UPDATE sites SET hero_title = ?, hero_sub = ?, about_text = ? WHERE id = ? AND owner_id = ?')
+      .bind(parsed.hero_title || site.hero_title, parsed.hero_sub || site.hero_sub, parsed.about_text || site.about_text, site.id, user.sub)
+      .run();
+
+    if (Array.isArray(parsed.items)) {
+      for (const it of parsed.items.slice(0, 4)) {
+        if (it?.name) {
+          await c.env.DB.prepare('INSERT INTO site_items (id, site_id, name, price, badge, description) VALUES (?, ?, ?, ?, ?, ?)')
+            .bind(crypto.randomUUID(), site.id, String(it.name), String(it.price || ''), String(it.badge || ''), String(it.description || ''))
+            .run();
+        }
       }
     }
-  }
 
-  const updated = await c.env.DB.prepare('SELECT * FROM sites WHERE id = ?').bind(site.id).first<SiteRecord>();
-  return c.json({ site: updated });
+    const updated = await c.env.DB.prepare('SELECT * FROM sites WHERE id = ?').bind(site.id).first<SiteRecord>();
+    return c.json({ site: updated });
+  } catch (err: any) {
+    return c.json({ error: 'خطأ AI: ' + (err?.message || 'فشل الاتصال بالنموذج') }, 500);
+  }
 });
+
 
 // Sites CRUD
 app.get('/api/sites', async (c) => {
