@@ -8,7 +8,7 @@ ROOT_DOMAIN = "elkafi.app"
 # أضف قاعدة D1 الخاصة بك من لوحة Cloudflare وضع المعرّف هنا
 [[d1_databases]]
 binding = "DB"
-database_name = "elkafi_db"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_name = "elkafi-saas-db"
+database_id = "28f5731d-5b25-474d-813d-65cf629e8883"
 
 # ملاحظة: أضف المتغير السري JWT_SECRET من إعدادات Worker -> Variables and Secrets في لوحة Cloudflare
