@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { renderAdminHtml } from './admin-html';
+import { BlogPost, renderBlogListHtml, renderBlogPostHtml } from './blog-html';
 import { hashPassword, signJwt, verifyJwt, verifyPassword } from './auth';
 import { renderLandingAndDashboardHtml } from './landing-html';
 import { renderTenantSiteHtml, SiteItemRecord, SiteRecord } from './tenant-html';
@@ -388,7 +389,7 @@ app.use('/api/admin/*', async (c, next) => {
 });
 
 app.get('/api/admin/overview', async (c) => {
-  const [usersCnt, sitesCnt, leadsCnt, proCnt, viewsSum, pendingCnt, sitesRes, usersRes, upgradesRes, settings] = await Promise.all([
+  const [usersCnt, sitesCnt, leadsCnt, proCnt, viewsSum, pendingCnt, sitesRes, usersRes, upgradesRes, settings, postsRes] = await Promise.all([
     c.env.DB.prepare('SELECT COUNT(*) as cnt FROM users').first<{ cnt: number }>(),
     c.env.DB.prepare('SELECT COUNT(*) as cnt FROM sites').first<{ cnt: number }>(),
     c.env.DB.prepare('SELECT COUNT(*) as cnt FROM site_leads').first<{ cnt: number }>(),
@@ -399,10 +400,11 @@ app.get('/api/admin/overview', async (c) => {
     c.env.DB.prepare('SELECT u.id, u.name, u.email, u.is_banned, (SELECT COUNT(*) FROM sites s WHERE s.owner_id = u.id) as site_count FROM users u ORDER BY u.created_at DESC LIMIT 200').all(),
     c.env.DB.prepare('SELECT r.*, s.title as site_title, s.subdomain, u.email as user_email FROM upgrade_requests r JOIN sites s ON r.site_id = s.id JOIN users u ON r.user_id = u.id ORDER BY r.created_at DESC LIMIT 100').all(),
     getPlatformSettings(c.env.DB),
+    c.env.DB.prepare('SELECT id, slug, title, created_at FROM blog_posts ORDER BY created_at DESC LIMIT 100').all(),
   ]);
   return c.json({
     stats: { users: usersCnt?.cnt || 0, sites: sitesCnt?.cnt || 0, leads: leadsCnt?.cnt || 0, proSites: proCnt?.cnt || 0, totalViews: viewsSum?.cnt || 0, pendingUpgrades: pendingCnt?.cnt || 0 },
-    sites: sitesRes.results, users: usersRes.results, upgrades: upgradesRes.results, settings,
+    sites: sitesRes.results, users: usersRes.results, upgrades: upgradesRes.results, settings, posts: postsRes.results,
   });
 });
 
@@ -455,6 +457,106 @@ app.put('/api/admin/settings', async (c) => {
   return c.json({ ok: true });
 });
 
+
+// Admin Blog CRUD + AI Article Generator
+app.post('/api/admin/blog', async (c) => {
+  const body = await c.req.json<{ title?: string; slug?: string; excerpt?: string; content?: string; keywords?: string }>();
+  if (!body.title || !body.slug || !body.content) return c.json({ error: 'أكمل الحقول المطلوبة' }, 400);
+  const slug = body.slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-');
+  await c.env.DB.prepare('INSERT INTO blog_posts (id, slug, title, excerpt, content, keywords) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(crypto.randomUUID(), slug, body.title.trim(), (body.excerpt || body.title).trim(), body.content.trim(), body.keywords || '')
+    .run();
+  return c.json({ ok: true }, 201);
+});
+
+app.post('/api/admin/blog/ai', async (c) => {
+  try {
+    if (!c.env.AI) return c.json({ error: 'Workers AI غير مفعل' }, 503);
+    const { topic } = await c.req.json<{ topic?: string }>();
+    if (!topic) return c.json({ error: 'أدخل موضوع المقال' }, 400);
+    const prompt = `اكتب مقالاً عربياً احترافياً متوافقاً مع SEO وGEO حول: "${topic}" لمنصة الكافي SaaS في موريتانيا.
+أعد JSON فقط بدون markdown:
+{"title":"عنوان جذاب متوافق مع البحث","slug":"english-url-slug","excerpt":"ملخص من جملتين","keywords":"كلمات مفتاحية مفصولة بفاصلة","content":"مقال من 3 فقرات واضحة وغنية بالمعلومات مفصولة بسطرين"}`;
+    const aiRes = await c.env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', { messages: [{ role: 'user', content: prompt }], max_tokens: 900 });
+    const match = extractAiText(aiRes).replace(/```json|```/g, '').trim().match(/\{[\s\S]*\}/);
+    if (!match) return c.json({ error: 'تعذر توليد المقال، حاول مرة أخرى' }, 500);
+    const parsed = JSON.parse(match[0]);
+    const slug = String(parsed.slug || 'post-' + Date.now()).toLowerCase().replace(/[^a-z0-9-]/g, '-') + '-' + Date.now().toString().slice(-4);
+    await c.env.DB.prepare('INSERT INTO blog_posts (id, slug, title, excerpt, content, keywords) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(crypto.randomUUID(), slug, parsed.title || topic, parsed.excerpt || topic, parsed.content || '', parsed.keywords || '')
+      .run();
+    return c.json({ ok: true });
+  } catch (err: any) {
+    return c.json({ error: 'خطأ AI: ' + (err?.message || 'فشل التوليد') }, 500);
+  }
+});
+
+app.delete('/api/admin/blog/:id', async (c) => {
+  await c.env.DB.prepare('DELETE FROM blog_posts WHERE id = ?').bind(c.req.param('id')).run();
+  return c.json({ ok: true });
+});
+
+// SEO & GEO Endpoints (robots.txt, sitemap.xml, llms.txt)
+app.get('/robots.txt', (c) => {
+  const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
+  const host = resolveHost(c.req.header('host'), rootDomain).host || rootDomain;
+  return c.text(`User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\nSitemap: https://${host}/sitemap.xml\n`);
+});
+
+app.get('/sitemap.xml', async (c) => {
+  const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
+  const [{ results: posts }, { results: sites }] = await Promise.all([
+    c.env.DB.prepare('SELECT slug, created_at FROM blog_posts WHERE is_published = 1 ORDER BY created_at DESC LIMIT 200').all<{ slug: string; created_at: string }>(),
+    c.env.DB.prepare('SELECT subdomain, custom_domain, plan, created_at FROM sites WHERE is_active = 1 ORDER BY created_at DESC LIMIT 500').all<{ subdomain: string; custom_domain?: string; plan: string; created_at: string }>(),
+  ]);
+  const urls = [
+    `<url><loc>https://${rootDomain}/</loc><priority>1.0</priority></url>`,
+    `<url><loc>https://${rootDomain}/blog</loc><priority>0.9</priority></url>`,
+    ...posts.map((p) => `<url><loc>https://${rootDomain}/blog/${p.slug}</loc><lastmod>${(p.created_at || '').slice(0, 10)}</lastmod><priority>0.8</priority></url>`),
+    ...sites.map((st) => `<url><loc>https://${st.plan === 'pro' && st.custom_domain ? st.custom_domain : st.subdomain + '.' + rootDomain}/</loc><priority>0.7</priority></url>`),
+  ];
+  return c.text(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>`, 200, { 'Content-Type': 'application/xml; charset=utf-8' });
+});
+
+app.get('/llms.txt', async (c) => {
+  const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
+  const { results: posts } = await c.env.DB.prepare('SELECT title, slug, excerpt FROM blog_posts WHERE is_published = 1 ORDER BY created_at DESC LIMIT 20').all<{ title: string; slug: string; excerpt: string }>();
+  const lines = [
+    `# Al-Kafi SaaS (${rootDomain})`,
+    '',
+    '> منصة موريتانية لبناء المواقع والمتاجر الإلكترونية بنطاق فرعي مجاني (*.elkafi.app) مدعومة بـ Cloudflare Workers AI.',
+    '',
+    '## Key Capabilities',
+    `- Instant subdomain website builder (https://name.${rootDomain})`,
+    '- Storefront cart with Mauritanian payment methods (Bankily, Sedad, Masrvi, Cash on Delivery)',
+    '- Built-in Arabic/French AI content generation and translation',
+    '- Free tier (2 sites, 6 items/site) and Pro tier (unlimited, custom domains, CSV export)',
+    '',
+    '## Blog & Guides',
+    ...posts.map((p) => `- [${p.title}](https://${rootDomain}/blog/${p.slug}): ${p.excerpt}`),
+  ];
+  return c.text(lines.join('\n'), 200, { 'Content-Type': 'text/plain; charset=utf-8' });
+});
+
+app.get('/blog', async (c) => {
+  const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
+  const [{ results }, settings] = await Promise.all([
+    c.env.DB.prepare('SELECT * FROM blog_posts WHERE is_published = 1 ORDER BY created_at DESC LIMIT 50').all<BlogPost>(),
+    getPlatformSettings(c.env.DB),
+  ]);
+  return c.html(renderBlogListHtml(results, rootDomain, settings.google_site_verification || ''));
+});
+
+app.get('/blog/:slug', async (c) => {
+  const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
+  const [post, settings] = await Promise.all([
+    c.env.DB.prepare('SELECT * FROM blog_posts WHERE slug = ? AND is_published = 1').bind(c.req.param('slug')).first<BlogPost>(),
+    getPlatformSettings(c.env.DB),
+  ]);
+  if (!post) return c.redirect('/blog');
+  return c.html(renderBlogPostHtml(post, rootDomain, settings.google_site_verification || ''));
+});
+
 app.get('/admin', (c) => {
   const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
   if (!resolveHost(c.req.header('host'), rootDomain).isPlatform) return c.redirect(`https://${rootDomain}/admin`);
@@ -465,7 +567,7 @@ app.get('/admin', (c) => {
 app.get('*', async (c) => {
   const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
   const resolved = resolveHost(c.req.header('host'), rootDomain);
-  if (resolved.isPlatform) return c.html(renderLandingAndDashboardHtml(rootDomain));
+  if (resolved.isPlatform) { const st = await getPlatformSettings(c.env.DB); return c.html(renderLandingAndDashboardHtml(rootDomain, st.google_site_verification || '')); }
 
   const cacheKey = `site_html:${resolved.host}`;
   if (c.env.CACHE) {

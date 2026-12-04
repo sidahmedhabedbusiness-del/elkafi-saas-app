@@ -1,10 +1,33 @@
-export function renderLandingAndDashboardHtml(rootDomain: string): string {
+export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify = ""): string {
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>الكافي SaaS — أنشئ موقعك الاحترافي على ${rootDomain}</title>
+  <meta name="description" content="منصة الكافي SaaS لإنشاء المواقع والمتاجر الإلكترونية في موريتانيا بنطاق فرعي مجاني وربط مباشر بواتساب والذكاء الاصطناعي." />
+  <link rel="canonical" href="https://${rootDomain}/" />
+  ${googleVerify ? `<meta name="google-site-verification" content="${googleVerify.replace(/"/g, '&quot;')}" />` : ''}
+  <meta property="og:title" content="منصة الكافي SaaS — أنشئ موقعك الاحترافي" />
+  <meta property="og:description" content="أنشئ موقعك أو متجرك في موريتانيا خلال ثوانٍ على *.${rootDomain}" />
+  <meta property="og:type" content="website" />
+  <script type="application/ld+json">${JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Al-Kafi SaaS",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "url": `https://${rootDomain}/`,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "MRU" }
+  })}</script>
+  <script type="application/ld+json">${JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      { "@type": "Question", "name": "كيف أنشئ موقعاً مجانياً على الكافي؟", "acceptedAnswer": { "@type": "Answer", "text": "سجّل حساباً واختر نطاقاً فرعياً بصيغة name.elkafi.app ليتم إنشاء موقعك فوراً مع لوحة تحكم كاملة." } },
+      { "@type": "Question", "name": "هل يدعم المتجر طرق الدفع الموريتانية؟", "acceptedAnswer": { "@type": "Answer", "text": "نعم، تدعم باقة Pro سلة الطلبات مع بنكيلي وسداد ومصرفي والدفع عند الاستلام." } }
+    ]
+  })}</script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
@@ -28,6 +51,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
         </div>
       </div>
       <div class="flex items-center gap-2">
+        <a href="/blog" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-100">المدونة</a>
         <button id="btn-ui-mode" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">🌙</button>
         <div id="auth-nav" class="flex items-center gap-2"></div>
       </div>

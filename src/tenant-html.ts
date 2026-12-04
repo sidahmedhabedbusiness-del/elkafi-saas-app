@@ -132,6 +132,14 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
   <meta property="og:title" content="${esc(site.title)}" />
   <meta property="og:description" content="${esc(site.hero_sub || site.title)}" />
   ${ogImg ? `<meta property="og:image" content="${ogImg}" />` : ''}
+  <link rel="canonical" href="https://${esc(site.custom_domain && site.plan === 'pro' ? site.custom_domain : site.subdomain + '.' + rootDomain)}/" />
+  <script type="application/ld+json">${JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": site.category === 'clinic' ? 'MedicalClinic' : site.category === 'restaurant' ? 'Restaurant' : 'LocalBusiness',
+    "name": site.title,
+    "description": site.hero_sub || site.title,
+    "url": `https://${site.custom_domain && site.plan === 'pro' ? site.custom_domain : site.subdomain + '.' + rootDomain}/`
+  })}</script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>body{font-family:'Cairo',system-ui,sans-serif;}</style>
