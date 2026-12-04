@@ -22,4 +22,4 @@ bucket_name = "elkafi-media"
 # أنشئ Namespace في Workers KV وضع المعرّف هنا
 [[kv_namespaces]]
 binding = "CACHE"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "fdab90d0ef4c4fe9afa3307bdaec9598"
