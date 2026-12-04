@@ -1,15 +1,15 @@
-# الكافي SaaS v5 — تخزين الصور عبر R2 + تسريع المواقع عبر Workers KV
+# الكافي SaaS v6 — المدونة + Google Search Console + SEO & GEO
 
-## خطوات التفعيل في Cloudflare (دقيقة واحدة من المتصفح)
+## خطوات التفعيل السريعة
 
-1. **إنشاء مخزن الصور (`R2 Object Storage`):**
-   - من القائمة اليسرى في Cloudflare ادخل إلى **R2 Object Storage ← Create bucket**.
-   - اكتب الاسم بالضبط: `elkafi-media` ثم اضغط **Create bucket**.
+1. **تحديث قاعدة البيانات (`migration_v6.sql`):**
+   - ادخل في Cloudflare إلى **D1 SQL Database ← `elkafi-saas-db` ← Console**، الصق محتوى `migration_v6.sql` واضغط **Execute** (يضيف جدول المدونة و3 مقالات جاهزة).
 
-2. **إنشاء ذاكرة الكاش (`Workers KV`):**
-   - من القائمة اليسرى ادخل إلى **Workers KV ← Create a namespace**.
-   - اكتب اسماً مثل `elkafi-cache` ثم انسخ **ID** الخاص به وضعه في `wrangler.toml` مكان `REPLACE_WITH_YOUR_KV_NAMESPACE_ID`.
+2. **رفع الملفات إلى GitHub:**
+   - ارفع ملفات هذه الحزمة إلى مستودع **`elkafi-saas-app`**.
 
-3. **رفع الملفات إلى GitHub:**
-   - ارفع ملفات هذه الحزمة إلى مستودع **`elkafi-saas-app`**، وسيقوم Cloudflare بالبناء والنشر تلقائياً.
-   - *(ملاحظة: لا توجد تغييرات على قاعدة بيانات D1 في هذا التحديث).*
+3. **الربط مع Google Search Console:**
+   - ادخل إلى [Google Search Console](https://search.google.com/search-console) وأضف دومين `elkafi.app`.
+   - إذا طلب منك رمز تحقق HTML Meta (`google-site-verification`)، انسخ الرمز وضعه في **`/admin` ← إعدادات المنصة ← رمز تحقق Google Search Console**.
+   - من قائمة **Sitemaps** في Google Search Console أضف الرابط: `sitemap.xml`.
+   - تم تفعيل ملف **`/llms.txt`** وبيانات **`JSON-LD`** تلقائياً لظهور المنصة في محركات البحث والذكاء الاصطناعي (GEO).
