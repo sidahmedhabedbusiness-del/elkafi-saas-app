@@ -1,0 +1,14 @@
+name = "elkafi-saas"
+main = "src/index.ts"
+compatibility_date = "2024-11-01"
+
+[vars]
+ROOT_DOMAIN = "elkafi.app"
+
+# أضف قاعدة D1 الخاصة بك من لوحة Cloudflare وضع المعرّف هنا
+[[d1_databases]]
+binding = "DB"
+database_name = "elkafi_db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+# ملاحظة: أضف المتغير السري JWT_SECRET من إعدادات Worker -> Variables and Secrets في لوحة Cloudflare

@@ -1,0 +1,57 @@
+-- هيكل قاعدة البيانات المعزولة لمنصة الكافي SaaS (Cloudflare D1)
+
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL,
+  password_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS sites (
+  id TEXT PRIMARY KEY,
+  owner_id TEXT NOT NULL,
+  subdomain TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'store',
+  whatsapp TEXT NOT NULL DEFAULT '',
+  hero_title TEXT NOT NULL,
+  hero_sub TEXT NOT NULL DEFAULT '',
+  about_text TEXT NOT NULL DEFAULT '',
+  theme_json TEXT NOT NULL DEFAULT '{"color":"emerald","mode":"light","dir":"rtl"}',
+  sections_json TEXT NOT NULL DEFAULT '{"items":true,"about":true,"form":true}',
+  plan TEXT NOT NULL DEFAULT 'free',
+  is_active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_sites_owner ON sites(owner_id);
+CREATE INDEX IF NOT EXISTS idx_sites_subdomain ON sites(subdomain);
+
+CREATE TABLE IF NOT EXISTS site_items (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  price TEXT NOT NULL DEFAULT '',
+  badge TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_items_site ON site_items(site_id, sort_order);
+
+CREATE TABLE IF NOT EXISTS site_leads (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL,
+  customer_name TEXT NOT NULL,
+  customer_phone TEXT NOT NULL,
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'جديد',
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_leads_site ON site_leads(site_id, created_at DESC);
