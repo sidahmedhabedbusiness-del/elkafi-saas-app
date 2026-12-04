@@ -1,6 +1,7 @@
 export interface SiteRecord {
   id: string;
   subdomain: string;
+  custom_domain?: string;
   title: string;
   category: string;
   whatsapp: string;
@@ -12,6 +13,7 @@ export interface SiteRecord {
   sections_json: string;
   social_json: string;
   plan: string;
+  views_count?: number;
   is_active?: number;
 }
 
@@ -24,12 +26,13 @@ export interface SiteItemRecord {
   image_url?: string;
 }
 
-const COLOR_MAP: Record<string, string> = {
-  emerald: '#047857',
-  indigo: '#4338ca',
-  amber: '#b45309',
-  rose: '#be123c',
-  slate: '#0f172a',
+const COLOR_MAP: Record<string, { hex: string; soft: string; grad: string }> = {
+  emerald: { hex: '#047857', soft: 'rgba(4,120,87,0.10)', grad: 'linear-gradient(135deg,#047857,#0d9488)' },
+  indigo: { hex: '#4338ca', soft: 'rgba(67,56,202,0.10)', grad: 'linear-gradient(135deg,#4338ca,#6366f1)' },
+  amber: { hex: '#b45309', soft: 'rgba(180,83,9,0.10)', grad: 'linear-gradient(135deg,#b45309,#d97706)' },
+  rose: { hex: '#be123c', soft: 'rgba(190,18,60,0.10)', grad: 'linear-gradient(135deg,#be123c,#e11d48)' },
+  cyan: { hex: '#0e7490', soft: 'rgba(14,116,144,0.10)', grad: 'linear-gradient(135deg,#0e7490,#0284c7)' },
+  slate: { hex: '#0f172a', soft: 'rgba(15,23,42,0.10)', grad: 'linear-gradient(135deg,#0f172a,#334155)' },
 };
 
 function esc(val: unknown): string {
@@ -38,9 +41,12 @@ function esc(val: unknown): string {
   );
 }
 
-function safeUrl(val: unknown): string {
+function safeMediaUrl(val: unknown): string {
   const s = String(val ?? '').trim();
-  return s.startsWith('https://') || s.startsWith('http://') ? esc(s) : '';
+  if (s.startsWith('https://') || s.startsWith('http://') || s.startsWith('data:image/')) {
+    return esc(s);
+  }
+  return '';
 }
 
 export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], rootDomain: string): string {
@@ -51,32 +57,34 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
   try { sections = { ...sections, ...JSON.parse(site.sections_json || '{}') }; } catch {}
   try { social = { ...social, ...JSON.parse(site.social_json || '{}') }; } catch {}
 
-  const primaryHex = COLOR_MAP[theme.color] || COLOR_MAP.emerald;
+  const pal = COLOR_MAP[theme.color] || COLOR_MAP.emerald;
   const isDark = theme.mode === 'dark';
   const isLtr = theme.dir === 'ltr';
   const lang = isLtr ? 'fr' : 'ar';
+  const isStore = site.category === 'store';
 
-  const bgMain = isDark ? 'bg-slate-950 text-slate-100' : 'bg-white text-slate-900';
-  const bgHero = isDark ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-100';
-  const bgCard = isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-200';
+  const bgMain = isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900';
+  const bgHeader = isDark ? 'bg-slate-950/85 border-slate-800' : 'bg-white/85 border-slate-200';
+  const bgCard = isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200';
   const textMuted = isDark ? 'text-slate-400' : 'text-slate-600';
   const borderCol = isDark ? 'border-slate-800' : 'border-slate-200';
-  const inputCls = isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900';
+  const inputCls = isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900';
 
   const waClean = (site.whatsapp || '').replace(/[^0-9]/g, '');
-  const logoSrc = safeUrl(site.logo_url);
+  const logoSrc = safeMediaUrl(site.logo_url);
+  const ogImg = logoSrc.startsWith('http') ? logoSrc : '';
 
-  const catTitlesAr: Record<string, { items: string; cta: string; form: string }> = {
-    store: { items: 'المنتجات المتوفرة', cta: 'اطلب عبر واتساب', form: 'اطلب الآن بسرعة' },
-    clinic: { items: 'الخدمات الطبية والعيادات', cta: 'احجز موعداً', form: 'حجز موعد إلكتروني' },
-    restaurant: { items: 'قائمة الطعام والمشروبات', cta: 'اطلب الوجبة', form: 'طلب توصيل أو حجز طاولة' },
-    agency: { items: 'الخدمات والبرامج التدريبية', cta: 'تواصل معنا', form: 'أرسل استفسارك' },
+  const catTitlesAr: Record<string, { badge: string; items: string; cta: string; form: string }> = {
+    store: { badge: 'متجر إلكتروني', items: 'المنتجات المتوفرة', cta: 'أضف للسلة', form: 'إتمام الطلب أو الاستفسار' },
+    clinic: { badge: 'عيادة وخدمات طبية', items: 'الخدمات الطبية', cta: 'احجز موعداً', form: 'حجز موعد إلكتروني' },
+    restaurant: { badge: 'مطعم ومأكولات', items: 'قائمة الطعام', cta: 'اطلب الآن', form: 'طلب توصيل أو حجز' },
+    agency: { badge: 'خدمات وتدريب', items: 'الخدمات والبرامج', cta: 'تواصل معنا', form: 'أرسل استفسارك' },
   };
-  const catTitlesFr: Record<string, { items: string; cta: string; form: string }> = {
-    store: { items: 'Produits disponibles', cta: 'Commander', form: 'Passer une commande' },
-    clinic: { items: 'Services médicaux', cta: 'Prendre RDV', form: 'Réserver un rendez-vous' },
-    restaurant: { items: 'Notre Menu', cta: 'Commander', form: 'Commander ou réserver' },
-    agency: { items: 'Nos Services', cta: 'Contacter', form: 'Envoyer une demande' },
+  const catTitlesFr: Record<string, { badge: string; items: string; cta: string; form: string }> = {
+    store: { badge: 'Boutique en ligne', items: 'Nos Produits', cta: 'Ajouter au panier', form: 'Finaliser la commande' },
+    clinic: { badge: 'Clinique Médicale', items: 'Services Médicaux', cta: 'Prendre RDV', form: 'Réserver un rendez-vous' },
+    restaurant: { badge: 'Restaurant & Café', items: 'Notre Menu', cta: 'Commander', form: 'Commander ou réserver' },
+    agency: { badge: 'Services & Formation', items: 'Nos Services', cta: 'Contacter', form: 'Envoyer une demande' },
   };
   const catText = (isLtr ? catTitlesFr : catTitlesAr)[site.category] || (isLtr ? catTitlesFr.store : catTitlesAr.store);
 
@@ -85,25 +93,29 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
         about: 'À propos',
         namePh: 'Nom complet',
         phonePh: 'Téléphone / WhatsApp',
-        msgPh: 'Détails...',
+        msgPh: 'Détails ou adresse...',
         sendBtn: 'Envoyer',
         sentOk: 'Votre demande a été envoyée avec succès.',
         powered: 'Propulsé par Al-Kafi',
+        cartTitle: 'Panier',
+        payMethod: 'Mode de paiement',
       }
     : {
         about: 'نبذة عنّا',
         namePh: 'الاسم الكامل',
         phonePh: 'رقم الهاتف / واتساب',
-        msgPh: 'تفاصيل الطلب أو الموعد...',
-        sendBtn: 'إرسال الطلب',
+        msgPh: 'العنوان أو تفاصيل الطلب...',
+        sendBtn: 'تأكيد وإرسال الطلب',
         sentOk: 'تم إرسال طلبك بنجاح، سنتواصل معك قريباً.',
         powered: 'مصنوع عبر منصة الكافي',
+        cartTitle: 'سلة الطلبات',
+        payMethod: 'طريقة الدفع المفضلة',
       };
 
   const socialLinks = [
-    safeUrl(social.facebook) ? `<a href="${safeUrl(social.facebook)}" target="_blank" rel="noopener noreferrer" class="hover:underline">Facebook</a>` : '',
-    safeUrl(social.instagram) ? `<a href="${safeUrl(social.instagram)}" target="_blank" rel="noopener noreferrer" class="hover:underline">Instagram</a>` : '',
-    safeUrl(social.maps) ? `<a href="${safeUrl(social.maps)}" target="_blank" rel="noopener noreferrer" class="hover:underline">الموقع على الخريطة</a>` : '',
+    safeMediaUrl(social.facebook) ? `<a href="${safeMediaUrl(social.facebook)}" target="_blank" rel="noopener noreferrer" class="hover:underline">Facebook</a>` : '',
+    safeMediaUrl(social.instagram) ? `<a href="${safeMediaUrl(social.instagram)}" target="_blank" rel="noopener noreferrer" class="hover:underline">Instagram</a>` : '',
+    safeMediaUrl(social.maps) ? `<a href="${safeMediaUrl(social.maps)}" target="_blank" rel="noopener noreferrer" class="hover:underline">الموقع على الخريطة</a>` : '',
   ].filter(Boolean).join(' • ');
 
   return `<!DOCTYPE html>
@@ -113,51 +125,70 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${esc(site.title)}</title>
   <meta name="description" content="${esc(site.hero_sub || site.title)}" />
+  <meta property="og:title" content="${esc(site.title)}" />
+  <meta property="og:description" content="${esc(site.hero_sub || site.title)}" />
+  ${ogImg ? `<meta property="og:image" content="${ogImg}" />` : ''}
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>body{font-family:'Cairo',system-ui,sans-serif;}</style>
 </head>
 <body class="${bgMain} min-h-screen flex flex-col">
-  <header class="px-6 py-4 border-b ${borderCol} flex items-center justify-between max-w-6xl w-full mx-auto">
-    <div class="flex items-center gap-3">
-      ${logoSrc ? `<img src="${logoSrc}" alt="${esc(site.title)}" class="w-9 h-9 rounded-xl object-cover border ${borderCol}" />` : ''}
-      <span class="font-extrabold text-lg sm:text-xl" style="color:${primaryHex}">${esc(site.title)}</span>
+  <header class="${bgHeader} backdrop-blur border-b sticky top-0 z-30">
+    <div class="px-4 sm:px-6 py-3.5 flex items-center justify-between max-w-6xl w-full mx-auto gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        ${logoSrc ? `<img src="${logoSrc}" alt="${esc(site.title)}" class="w-10 h-10 rounded-xl object-cover border ${borderCol} shrink-0" />` : `<div class="w-10 h-10 rounded-xl text-white flex items-center justify-center font-extrabold text-lg shrink-0" style="background:${pal.grad}">${esc(site.title.slice(0, 1))}</div>`}
+        <span class="font-extrabold text-base sm:text-xl truncate">${esc(site.title)}</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        ${isStore ? `<button id="btn-open-cart" class="relative px-3.5 py-2 rounded-xl border ${borderCol} text-xs font-bold flex items-center gap-1.5"><span>${labels.cartTitle}</span><span id="cart-badge" class="px-1.5 py-0.5 rounded-full text-white text-[11px]" style="background:${pal.hex}">0</span></button>` : ''}
+        <a href="#order-form" class="text-xs sm:text-sm font-bold px-4 py-2 rounded-xl text-white shadow-sm transition" style="background:${pal.grad}">${catText.cta}</a>
+      </div>
     </div>
-    <a href="#order-form" class="text-xs sm:text-sm font-bold px-4 py-2 rounded-xl text-white transition" style="background:${primaryHex}">${catText.cta}</a>
   </header>
 
-  <section class="px-6 py-12 sm:py-16 text-center border-b ${bgHero}">
-    <div class="max-w-3xl mx-auto">
-      <h1 class="text-2xl sm:text-4xl font-extrabold leading-snug mb-3">${esc(site.hero_title)}</h1>
-      <p class="text-sm sm:text-base ${textMuted}">${esc(site.hero_sub)}</p>
+  <section class="relative overflow-hidden border-b ${borderCol}" style="background:${pal.soft}">
+    <div class="px-6 py-14 sm:py-20 text-center max-w-3xl mx-auto space-y-4">
+      <span class="inline-block text-xs font-bold px-3.5 py-1 rounded-full text-white" style="background:${pal.hex}">${catText.badge}</span>
+      <h1 class="text-2xl sm:text-4xl font-extrabold leading-snug">${esc(site.hero_title)}</h1>
+      <p class="text-sm sm:text-base ${textMuted} max-w-2xl mx-auto leading-relaxed">${esc(site.hero_sub)}</p>
+      <div class="pt-2 flex flex-wrap justify-center gap-3">
+        <a href="#order-form" class="px-6 py-2.5 rounded-xl text-white text-sm font-bold shadow-sm" style="background:${pal.grad}">${catText.form}</a>
+        ${waClean ? `<a href="https://wa.me/${waClean}" target="_blank" rel="noopener noreferrer" class="px-6 py-2.5 rounded-xl border ${borderCol} ${bgCard} text-sm font-bold">واتساب مباشر</a>` : ''}
+      </div>
     </div>
   </section>
 
-  <main class="p-6 space-y-12 flex-1 max-w-5xl w-full mx-auto">
+  <main class="p-4 sm:p-6 space-y-12 flex-1 max-w-6xl w-full mx-auto">
     ${
       sections.items && items.length > 0
         ? `<section>
-            <h2 class="text-xl font-bold mb-5">${catText.items}</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="flex items-center justify-between mb-5">
+              <h2 class="text-xl font-extrabold">${catText.items}</h2>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               ${items
                 .map((item) => {
-                  const imgSrc = safeUrl(item.image_url);
+                  const imgSrc = safeMediaUrl(item.image_url);
                   const waLink = waClean
                     ? `https://wa.me/${waClean}?text=${encodeURIComponent(`مرحباً، بخصوص: ${item.name} (${item.price})`)}`
                     : '#order-form';
-                  return `<div class="rounded-2xl border ${bgCard} overflow-hidden flex flex-col justify-between">
-                    ${imgSrc ? `<img src="${imgSrc}" alt="${esc(item.name)}" class="w-full h-44 object-cover" />` : ''}
+                  return `<div class="rounded-2xl border ${bgCard} overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                    ${imgSrc ? `<img src="${imgSrc}" alt="${esc(item.name)}" class="w-full h-48 object-cover" />` : ''}
                     <div class="p-5 flex-1 flex flex-col justify-between gap-4">
                       <div>
                         <div class="flex items-start justify-between gap-2">
                           <h3 class="font-bold text-base">${esc(item.name)}</h3>
-                          ${item.badge ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full text-white shrink-0" style="background:${primaryHex}">${esc(item.badge)}</span>` : ''}
+                          ${item.badge ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full text-white shrink-0" style="background:${pal.hex}">${esc(item.badge)}</span>` : ''}
                         </div>
                         <p class="text-xs sm:text-sm ${textMuted} mt-2 leading-relaxed">${esc(item.description)}</p>
                       </div>
                       <div class="flex items-center justify-between pt-3 border-t ${borderCol}">
-                        <span class="font-extrabold text-sm" dir="ltr" style="color:${primaryHex}">${esc(item.price)}</span>
-                        <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold px-3.5 py-1.5 rounded-lg text-white" style="background:${primaryHex}">${catText.cta}</a>
+                        <span class="font-extrabold text-sm" dir="ltr" style="color:${pal.hex}">${esc(item.price)}</span>
+                        ${
+                          isStore
+                            ? `<button onclick="addToCart('${esc(item.id)}','${esc(item.name)}','${esc(item.price)}')" class="text-xs font-bold px-3.5 py-2 rounded-xl text-white" style="background:${pal.grad}">${catText.cta}</button>`
+                            : `<a href="${waLink}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold px-3.5 py-2 rounded-xl text-white" style="background:${pal.grad}">${catText.cta}</a>`
+                        }
                       </div>
                     </div>
                   </div>`;
@@ -170,8 +201,8 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
 
     ${
       sections.about && site.about_text
-        ? `<section class="p-6 rounded-2xl border ${bgCard}">
-            <h2 class="text-lg font-bold mb-2">${labels.about}</h2>
+        ? `<section class="p-6 sm:p-8 rounded-2xl border ${bgCard} shadow-sm">
+            <h2 class="text-lg font-extrabold mb-2">${labels.about}</h2>
             <p class="text-sm ${textMuted} leading-relaxed">${esc(site.about_text)}</p>
           </section>`
         : ''
@@ -179,15 +210,29 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
 
     ${
       sections.form
-        ? `<section id="order-form" class="p-6 rounded-2xl border ${bgCard}">
-            <h2 class="text-lg font-bold mb-4">${catText.form}</h2>
+        ? `<section id="order-form" class="p-6 sm:p-8 rounded-2xl border ${bgCard} shadow-sm">
+            <h2 class="text-lg font-extrabold mb-4">${catText.form}</h2>
+            <div id="cart-summary-box" class="hidden mb-4 p-4 rounded-xl border ${borderCol} text-xs space-y-2"></div>
             <form id="lead-form" class="space-y-3.5">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input id="lead-name" type="text" required placeholder="${labels.namePh}" class="px-3.5 py-2.5 text-sm rounded-xl border ${inputCls}" />
                 <input id="lead-phone" type="text" required dir="ltr" placeholder="${labels.phonePh}" class="px-3.5 py-2.5 text-sm rounded-xl border ${inputCls}" />
               </div>
+              ${
+                isStore
+                  ? `<div>
+                      <label class="block text-xs font-bold mb-1.5">${labels.payMethod}</label>
+                      <select id="lead-pay" class="w-full px-3.5 py-2.5 text-sm rounded-xl border ${inputCls}">
+                        <option value="الدفع عند الاستلام">الدفع عند الاستلام</option>
+                        <option value="بنكيلي (Bankily)">بنكيلي (Bankily)</option>
+                        <option value="سداد (Sedad)">سداد (Sedad)</option>
+                        <option value="مصرفي (Masrvi)">مصرفي (Masrvi)</option>
+                      </select>
+                    </div>`
+                  : ''
+              }
               <textarea id="lead-msg" rows="3" required placeholder="${labels.msgPh}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border ${inputCls}"></textarea>
-              <button type="submit" class="px-6 py-2.5 rounded-xl text-white text-sm font-bold transition" style="background:${primaryHex}">${labels.sendBtn}</button>
+              <button type="submit" class="px-6 py-2.5 rounded-xl text-white text-sm font-bold shadow-sm transition" style="background:${pal.grad}">${labels.sendBtn}</button>
               <p id="lead-status" class="text-xs font-semibold hidden"></p>
             </form>
           </section>`
@@ -195,19 +240,46 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
     }
   </main>
 
-  <footer class="px-6 py-5 border-t ${borderCol} flex flex-wrap items-center justify-between gap-2 text-xs ${textMuted} max-w-6xl w-full mx-auto">
+  <footer class="px-6 py-6 border-t ${borderCol} flex flex-wrap items-center justify-between gap-2 text-xs ${textMuted} max-w-6xl w-full mx-auto">
     <span>© ${new Date().getFullYear()} ${esc(site.title)}</span>
     ${socialLinks ? `<div>${socialLinks}</div>` : ''}
     ${site.plan === 'free' ? `<a href="https://${esc(rootDomain)}" class="font-semibold hover:underline">${labels.powered} • ${esc(rootDomain)}</a>` : ''}
   </footer>
 
   <script>
+    const cart = [];
+    function renderCart() {
+      const badge = document.getElementById('cart-badge');
+      const box = document.getElementById('cart-summary-box');
+      if (badge) badge.textContent = cart.reduce((a, b) => a + b.qty, 0);
+      if (!box) return;
+      if (cart.length === 0) { box.classList.add('hidden'); return; }
+      box.classList.remove('hidden');
+      box.innerHTML = '<strong>${labels.cartTitle}:</strong>' + cart.map((c, idx) =>
+        '<div class="flex items-center justify-between"><span>' + c.name + ' × ' + c.qty + ' (' + c.price + ')</span><button type="button" onclick="removeCart(' + idx + ')" class="text-rose-600 font-bold">حذف</button></div>'
+      ).join('');
+    }
+    window.addToCart = (id, name, price) => {
+      const found = cart.find(x => x.id === id);
+      if (found) found.qty++;
+      else cart.push({ id, name, price, qty: 1 });
+      renderCart();
+      document.getElementById('order-form')?.scrollIntoView({ behavior: 'smooth' });
+    };
+    window.removeCart = (idx) => { cart.splice(idx, 1); renderCart(); };
+    document.getElementById('btn-open-cart')?.addEventListener('click', () => {
+      document.getElementById('order-form')?.scrollIntoView({ behavior: 'smooth' });
+    });
+
     const form = document.getElementById('lead-form');
     if (form) {
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const statusEl = document.getElementById('lead-status');
         statusEl.classList.remove('hidden', 'text-emerald-600', 'text-rose-600');
+        const payEl = document.getElementById('lead-pay');
+        const cartText = cart.length ? '\\n[السلة: ' + cart.map(c => c.name + ' ×' + c.qty).join('، ') + ']' : '';
+        const payText = payEl ? '\\n[الدفع: ' + payEl.value + ']' : '';
         try {
           const res = await fetch('/api/public/lead', {
             method: 'POST',
@@ -215,11 +287,13 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
             body: JSON.stringify({
               customer_name: document.getElementById('lead-name').value.trim(),
               customer_phone: document.getElementById('lead-phone').value.trim(),
-              message: document.getElementById('lead-msg').value.trim()
+              message: document.getElementById('lead-msg').value.trim() + cartText + payText
             })
           });
           if (!res.ok) throw new Error();
           form.reset();
+          cart.length = 0;
+          renderCart();
           statusEl.textContent = '${labels.sentOk}';
           statusEl.classList.add('text-emerald-600');
         } catch {

@@ -10,16 +10,19 @@ export function renderAdminHtml(rootDomain: string): string {
   <style>body{font-family:'Cairo',system-ui,sans-serif;}</style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen">
-  <header class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between max-w-6xl mx-auto">
-    <div class="font-extrabold text-base text-emerald-800">لوحة المالك (Super Admin)</div>
-    <a href="/" class="text-xs font-bold text-slate-600 hover:underline">العودة للمنصة</a>
+  <header class="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-20">
+    <div class="px-4 py-3.5 flex items-center justify-between max-w-6xl mx-auto">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-extrabold">ك</div>
+        <div class="font-extrabold text-base text-slate-900">لوحة المالك (Super Admin)</div>
+      </div>
+      <a href="/" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl transition">العودة للمنصة</a>
+    </div>
   </header>
 
   <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
     <div id="admin-err" class="hidden bg-rose-50 border border-rose-200 text-rose-700 p-4 rounded-2xl text-sm font-semibold"></div>
-
     <div id="admin-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
-
     <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
       <h2 class="font-bold text-base">جميع المواقع المسجلة</h2>
       <div id="admin-sites" class="space-y-3"></div>
@@ -49,13 +52,13 @@ export function renderAdminHtml(rootDomain: string): string {
           { label: 'المواقع', val: data.stats.sites },
           { label: 'الطلبات الواردة', val: data.stats.leads },
           { label: 'باقة Pro', val: data.stats.proSites }
-        ].map(s => '<div class="bg-white border border-slate-200 rounded-2xl p-4"><div class="text-xs text-slate-500">' + s.label + '</div><div class="text-2xl font-extrabold text-emerald-700 mt-1">' + s.val + '</div></div>').join('');
+        ].map(s => '<div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm"><div class="text-xs text-slate-500">' + s.label + '</div><div class="text-2xl font-extrabold text-emerald-700 mt-1">' + s.val + '</div></div>').join('');
 
         document.getElementById('admin-sites').innerHTML = (data.sites || []).map(s =>
           '<div class="p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">' +
             '<div>' +
               '<div class="font-bold text-sm">' + s.title + ' <span class="text-xs text-slate-500" dir="ltr">(' + s.subdomain + '.' + ROOT + ')</span></div>' +
-              '<div class="text-xs text-slate-500 mt-0.5">المالك: ' + s.owner_email + ' • الباقة: <strong>' + s.plan + '</strong></div>' +
+              '<div class="text-xs text-slate-500 mt-0.5">المالك: ' + s.owner_email + ' • الزيارات: <strong>' + (s.views_count || 0) + '</strong> • الباقة: <strong>' + s.plan + '</strong></div>' +
             '</div>' +
             '<div class="flex items-center gap-2">' +
               '<button onclick="togglePlan(\\'' + s.id + '\\', \\'' + (s.plan === 'pro' ? 'free' : 'pro') + '\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-100 text-amber-800">' + (s.plan === 'pro' ? 'تحويل لمجاني' : 'ترقية إلى Pro') + '</button>' +
@@ -64,7 +67,7 @@ export function renderAdminHtml(rootDomain: string): string {
           '</div>'
         ).join('') || '<div class="text-sm text-slate-400">لا توجد مواقع مسجلة بعد.</div>';
       } catch (e) {
-        err.textContent = e.message + ' — سجّل الدخول أولاً في الصفحة الرئيسية بالبريد المحدد في ADMIN_EMAIL.';
+        err.textContent = e.message + ' — سجّل الدخول أولاً في الصفحة الرئيسية بالبريد الإداري.';
         err.classList.remove('hidden');
       }
     }
