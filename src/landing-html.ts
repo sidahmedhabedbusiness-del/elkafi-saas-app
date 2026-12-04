@@ -51,6 +51,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
         </div>
       </div>
       <div class="flex items-center gap-2">
+        <a href="/pricing" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-100">الأسعار</a>
         <a href="/blog" class="px-3 py-1.5 rounded-xl border border-slate-300 text-xs font-bold hover:bg-slate-100">المدونة</a>
         <button id="btn-ui-mode" class="px-2.5 py-1.5 rounded-xl border border-slate-300 text-xs font-bold">🌙</button>
         <div id="auth-nav" class="flex items-center gap-2"></div>

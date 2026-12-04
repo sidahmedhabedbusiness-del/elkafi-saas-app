@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { renderAdminHtml } from './admin-html';
 import { BlogPost, renderBlogListHtml, renderBlogPostHtml } from './blog-html';
+import { renderPricingHtml } from './pricing-html';
 import { hashPassword, signJwt, verifyJwt, verifyPassword } from './auth';
 import { renderLandingAndDashboardHtml } from './landing-html';
 import { renderTenantSiteHtml, SiteItemRecord, SiteRecord } from './tenant-html';
@@ -511,6 +512,7 @@ app.get('/sitemap.xml', async (c) => {
   ]);
   const urls = [
     `<url><loc>https://${rootDomain}/</loc><priority>1.0</priority></url>`,
+    `<url><loc>https://${rootDomain}/pricing</loc><priority>0.95</priority></url>`,
     `<url><loc>https://${rootDomain}/blog</loc><priority>0.9</priority></url>`,
     ...posts.map((p) => `<url><loc>https://${rootDomain}/blog/${p.slug}</loc><lastmod>${(p.created_at || '').slice(0, 10)}</lastmod><priority>0.8</priority></url>`),
     ...sites.map((st) => `<url><loc>https://${st.plan === 'pro' && st.custom_domain ? st.custom_domain : st.subdomain + '.' + rootDomain}/</loc><priority>0.7</priority></url>`),
@@ -532,10 +534,19 @@ app.get('/llms.txt', async (c) => {
     '- Built-in Arabic/French AI content generation and translation',
     '- Free tier (2 sites, 6 items/site) and Pro tier (unlimited, custom domains, CSV export)',
     '',
+    '## Pricing & Plans',
+    `- Full pricing & comparison: https://${rootDomain}/pricing`,
+    '',
     '## Blog & Guides',
     ...posts.map((p) => `- [${p.title}](https://${rootDomain}/blog/${p.slug}): ${p.excerpt}`),
   ];
   return c.text(lines.join('\n'), 200, { 'Content-Type': 'text/plain; charset=utf-8' });
+});
+
+app.get('/pricing', async (c) => {
+  const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
+  const settings = await getPlatformSettings(c.env.DB);
+  return c.html(renderPricingHtml(rootDomain, settings));
 });
 
 app.get('/blog', async (c) => {

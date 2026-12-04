@@ -39,7 +39,7 @@ export function renderBlogListHtml(posts: BlogPost[], rootDomain: string, google
         <span class="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center">ك</span>
         <span>مدونة الكافي</span>
       </a>
-      <a href="/" class="text-xs font-bold bg-emerald-700 text-white px-4 py-2 rounded-xl">أنشئ موقعك مجاناً</a>
+      <div class="flex items-center gap-2"><a href="/pricing" class="text-xs font-bold border border-slate-300 px-3 py-2 rounded-xl">الأسعار</a><a href="/" class="text-xs font-bold bg-emerald-700 text-white px-4 py-2 rounded-xl">أنشئ موقعك مجاناً</a></div>
     </div>
   </header>
 
