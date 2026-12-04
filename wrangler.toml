@@ -13,3 +13,13 @@ database_id = "28f5731d-5b25-474d-813d-65cf629e8883"
 
 [ai]
 binding = "AI"
+
+# أنشئ Bucket باسم elkafi-media في R2 Object Storage
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "elkafi-media"
+
+# أنشئ Namespace في Workers KV وضع المعرّف هنا
+[[kv_namespaces]]
+binding = "CACHE"
+id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
