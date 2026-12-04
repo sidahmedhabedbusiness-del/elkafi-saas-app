@@ -1,6 +1,6 @@
 {
-  "name": "alkafi-saas-v1",
-  "version": "1.0.0",
+  "name": "alkafi-saas-v2",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {

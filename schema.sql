@@ -1,5 +1,3 @@
--- هيكل قاعدة البيانات المعزولة لمنصة الكافي SaaS (Cloudflare D1)
-
 CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
@@ -15,11 +13,13 @@ CREATE TABLE IF NOT EXISTS sites (
   title TEXT NOT NULL,
   category TEXT NOT NULL DEFAULT 'store',
   whatsapp TEXT NOT NULL DEFAULT '',
+  logo_url TEXT NOT NULL DEFAULT '',
   hero_title TEXT NOT NULL,
   hero_sub TEXT NOT NULL DEFAULT '',
   about_text TEXT NOT NULL DEFAULT '',
   theme_json TEXT NOT NULL DEFAULT '{"color":"emerald","mode":"light","dir":"rtl"}',
   sections_json TEXT NOT NULL DEFAULT '{"items":true,"about":true,"form":true}',
+  social_json TEXT NOT NULL DEFAULT '{}',
   plan TEXT NOT NULL DEFAULT 'free',
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS site_items (
   price TEXT NOT NULL DEFAULT '',
   badge TEXT NOT NULL DEFAULT '',
   description TEXT NOT NULL DEFAULT '',
+  image_url TEXT NOT NULL DEFAULT '',
   sort_order INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE CASCADE

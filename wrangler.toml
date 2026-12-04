@@ -4,11 +4,17 @@ compatibility_date = "2024-11-01"
 
 [vars]
 ROOT_DOMAIN = "elkafi.app"
+# ضع هنا بريدك الإلكتروني الذي سجلت به في المنصة لتفتح لك لوحة المالك (/admin)
+ADMIN_EMAIL = "REPLACE_WITH_YOUR_ADMIN_EMAIL"
 
-# أضف قاعدة D1 الخاصة بك من لوحة Cloudflare وضع المعرّف هنا
+# أضف معرّف قاعدة D1 الخاصة بك هنا
 [[d1_databases]]
 binding = "DB"
 database_name = "elkafi-saas-db"
 database_id = "28f5731d-5b25-474d-813d-65cf629e8883"
 
-# ملاحظة: أضف المتغير السري JWT_SECRET من إعدادات Worker -> Variables and Secrets في لوحة Cloudflare
+# تفعيل Cloudflare Workers AI لتوليد محتوى المواقع تلقائياً
+[ai]
+binding = "AI"
+
+# ملاحظة: أضف JWT_SECRET في Settings -> Variables and Secrets داخل Cloudflare
