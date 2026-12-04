@@ -4,12 +4,15 @@ export interface SiteRecord {
   title: string;
   category: string;
   whatsapp: string;
+  logo_url: string;
   hero_title: string;
   hero_sub: string;
   about_text: string;
   theme_json: string;
   sections_json: string;
+  social_json: string;
   plan: string;
+  is_active?: number;
 }
 
 export interface SiteItemRecord {
@@ -18,6 +21,7 @@ export interface SiteItemRecord {
   price: string;
   badge: string;
   description: string;
+  image_url?: string;
 }
 
 const COLOR_MAP: Record<string, string> = {
@@ -34,11 +38,18 @@ function esc(val: unknown): string {
   );
 }
 
+function safeUrl(val: unknown): string {
+  const s = String(val ?? '').trim();
+  return s.startsWith('https://') || s.startsWith('http://') ? esc(s) : '';
+}
+
 export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], rootDomain: string): string {
   let theme = { color: 'emerald', mode: 'light', dir: 'rtl' };
   let sections = { items: true, about: true, form: true };
+  let social: { facebook?: string; instagram?: string; maps?: string } = {};
   try { theme = { ...theme, ...JSON.parse(site.theme_json || '{}') }; } catch {}
   try { sections = { ...sections, ...JSON.parse(site.sections_json || '{}') }; } catch {}
+  try { social = { ...social, ...JSON.parse(site.social_json || '{}') }; } catch {}
 
   const primaryHex = COLOR_MAP[theme.color] || COLOR_MAP.emerald;
   const isDark = theme.mode === 'dark';
@@ -53,31 +64,47 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
   const inputCls = isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900';
 
   const waClean = (site.whatsapp || '').replace(/[^0-9]/g, '');
+  const logoSrc = safeUrl(site.logo_url);
+
+  const catTitlesAr: Record<string, { items: string; cta: string; form: string }> = {
+    store: { items: 'المنتجات المتوفرة', cta: 'اطلب عبر واتساب', form: 'اطلب الآن بسرعة' },
+    clinic: { items: 'الخدمات الطبية والعيادات', cta: 'احجز موعداً', form: 'حجز موعد إلكتروني' },
+    restaurant: { items: 'قائمة الطعام والمشروبات', cta: 'اطلب الوجبة', form: 'طلب توصيل أو حجز طاولة' },
+    agency: { items: 'الخدمات والبرامج التدريبية', cta: 'تواصل معنا', form: 'أرسل استفسارك' },
+  };
+  const catTitlesFr: Record<string, { items: string; cta: string; form: string }> = {
+    store: { items: 'Produits disponibles', cta: 'Commander', form: 'Passer une commande' },
+    clinic: { items: 'Services médicaux', cta: 'Prendre RDV', form: 'Réserver un rendez-vous' },
+    restaurant: { items: 'Notre Menu', cta: 'Commander', form: 'Commander ou réserver' },
+    agency: { items: 'Nos Services', cta: 'Contacter', form: 'Envoyer une demande' },
+  };
+  const catText = (isLtr ? catTitlesFr : catTitlesAr)[site.category] || (isLtr ? catTitlesFr.store : catTitlesAr.store);
+
   const labels = isLtr
     ? {
-        services: 'Produits & Services',
         about: 'À propos',
-        contact: 'Envoyer une demande',
-        orderWa: 'Commander via WhatsApp',
         namePh: 'Nom complet',
         phonePh: 'Téléphone / WhatsApp',
-        msgPh: 'Détails de votre demande...',
+        msgPh: 'Détails...',
         sendBtn: 'Envoyer',
         sentOk: 'Votre demande a été envoyée avec succès.',
         powered: 'Propulsé par Al-Kafi',
       }
     : {
-        services: 'الخدمات والمنتجات',
         about: 'نبذة عنّا',
-        contact: 'أرسل طلباً أو احجز الآن',
-        orderWa: 'اطلب عبر واتساب',
         namePh: 'الاسم الكامل',
         phonePh: 'رقم الهاتف / واتساب',
-        msgPh: 'تفاصيل الطلب أو الاستفسار...',
+        msgPh: 'تفاصيل الطلب أو الموعد...',
         sendBtn: 'إرسال الطلب',
         sentOk: 'تم إرسال طلبك بنجاح، سنتواصل معك قريباً.',
         powered: 'مصنوع عبر منصة الكافي',
       };
+
+  const socialLinks = [
+    safeUrl(social.facebook) ? `<a href="${safeUrl(social.facebook)}" target="_blank" rel="noopener noreferrer" class="hover:underline">Facebook</a>` : '',
+    safeUrl(social.instagram) ? `<a href="${safeUrl(social.instagram)}" target="_blank" rel="noopener noreferrer" class="hover:underline">Instagram</a>` : '',
+    safeUrl(social.maps) ? `<a href="${safeUrl(social.maps)}" target="_blank" rel="noopener noreferrer" class="hover:underline">الموقع على الخريطة</a>` : '',
+  ].filter(Boolean).join(' • ');
 
   return `<!DOCTYPE html>
 <html lang="${lang}" dir="${esc(theme.dir)}">
@@ -92,8 +119,11 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
 </head>
 <body class="${bgMain} min-h-screen flex flex-col">
   <header class="px-6 py-4 border-b ${borderCol} flex items-center justify-between max-w-6xl w-full mx-auto">
-    <div class="font-extrabold text-lg sm:text-xl" style="color:${primaryHex}">${esc(site.title)}</div>
-    <a href="#order-form" class="text-xs sm:text-sm font-bold px-4 py-2 rounded-xl text-white transition" style="background:${primaryHex}">${labels.orderWa}</a>
+    <div class="flex items-center gap-3">
+      ${logoSrc ? `<img src="${logoSrc}" alt="${esc(site.title)}" class="w-9 h-9 rounded-xl object-cover border ${borderCol}" />` : ''}
+      <span class="font-extrabold text-lg sm:text-xl" style="color:${primaryHex}">${esc(site.title)}</span>
+    </div>
+    <a href="#order-form" class="text-xs sm:text-sm font-bold px-4 py-2 rounded-xl text-white transition" style="background:${primaryHex}">${catText.cta}</a>
   </header>
 
   <section class="px-6 py-12 sm:py-16 text-center border-b ${bgHero}">
@@ -107,24 +137,28 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
     ${
       sections.items && items.length > 0
         ? `<section>
-            <h2 class="text-xl font-bold mb-5">${labels.services}</h2>
+            <h2 class="text-xl font-bold mb-5">${catText.items}</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               ${items
                 .map((item) => {
+                  const imgSrc = safeUrl(item.image_url);
                   const waLink = waClean
-                    ? `https://wa.me/${waClean}?text=${encodeURIComponent(`مرحباً، أود طلب: ${item.name} (${item.price})`)}`
+                    ? `https://wa.me/${waClean}?text=${encodeURIComponent(`مرحباً، بخصوص: ${item.name} (${item.price})`)}`
                     : '#order-form';
-                  return `<div class="p-5 rounded-2xl border ${bgCard} flex flex-col justify-between gap-4">
-                    <div>
-                      <div class="flex items-start justify-between gap-2">
-                        <h3 class="font-bold text-base">${esc(item.name)}</h3>
-                        ${item.badge ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full text-white shrink-0" style="background:${primaryHex}">${esc(item.badge)}</span>` : ''}
+                  return `<div class="rounded-2xl border ${bgCard} overflow-hidden flex flex-col justify-between">
+                    ${imgSrc ? `<img src="${imgSrc}" alt="${esc(item.name)}" class="w-full h-44 object-cover" />` : ''}
+                    <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+                      <div>
+                        <div class="flex items-start justify-between gap-2">
+                          <h3 class="font-bold text-base">${esc(item.name)}</h3>
+                          ${item.badge ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full text-white shrink-0" style="background:${primaryHex}">${esc(item.badge)}</span>` : ''}
+                        </div>
+                        <p class="text-xs sm:text-sm ${textMuted} mt-2 leading-relaxed">${esc(item.description)}</p>
                       </div>
-                      <p class="text-xs sm:text-sm ${textMuted} mt-2 leading-relaxed">${esc(item.description)}</p>
-                    </div>
-                    <div class="flex items-center justify-between pt-3 border-t ${borderCol}">
-                      <span class="font-extrabold text-sm" dir="ltr" style="color:${primaryHex}">${esc(item.price)}</span>
-                      <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold px-3.5 py-1.5 rounded-lg text-white" style="background:${primaryHex}">${labels.orderWa}</a>
+                      <div class="flex items-center justify-between pt-3 border-t ${borderCol}">
+                        <span class="font-extrabold text-sm" dir="ltr" style="color:${primaryHex}">${esc(item.price)}</span>
+                        <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold px-3.5 py-1.5 rounded-lg text-white" style="background:${primaryHex}">${catText.cta}</a>
+                      </div>
                     </div>
                   </div>`;
                 })
@@ -146,7 +180,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
     ${
       sections.form
         ? `<section id="order-form" class="p-6 rounded-2xl border ${bgCard}">
-            <h2 class="text-lg font-bold mb-4">${labels.contact}</h2>
+            <h2 class="text-lg font-bold mb-4">${catText.form}</h2>
             <form id="lead-form" class="space-y-3.5">
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input id="lead-name" type="text" required placeholder="${labels.namePh}" class="px-3.5 py-2.5 text-sm rounded-xl border ${inputCls}" />
@@ -163,6 +197,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
 
   <footer class="px-6 py-5 border-t ${borderCol} flex flex-wrap items-center justify-between gap-2 text-xs ${textMuted} max-w-6xl w-full mx-auto">
     <span>© ${new Date().getFullYear()} ${esc(site.title)}</span>
+    ${socialLinks ? `<div>${socialLinks}</div>` : ''}
     ${site.plan === 'free' ? `<a href="https://${esc(rootDomain)}" class="font-semibold hover:underline">${labels.powered} • ${esc(rootDomain)}</a>` : ''}
   </footer>
 

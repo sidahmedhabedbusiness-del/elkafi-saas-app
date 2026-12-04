@@ -46,7 +46,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
 
 export async function signJwt(payload: { sub: string; email: string; name: string }, secret: string): Promise<string> {
   const header = toBase64Url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
-  const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7; // 7 days
+  const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7;
   const body = toBase64Url(JSON.stringify({ ...payload, exp }));
   const data = `${header}.${body}`;
   const key = await crypto.subtle.importKey(
