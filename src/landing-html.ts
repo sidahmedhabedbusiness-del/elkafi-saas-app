@@ -16,6 +16,8 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col transition-colors">
+  <div id="global-banner" class="hidden bg-amber-600 text-white text-center text-xs font-bold py-2 px-4"></div>
+
   <header class="card bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
@@ -39,11 +41,16 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
         <div class="lg:col-span-7 space-y-4">
           <span class="inline-block px-3.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold">مدعوم بـ Cloudflare Workers AI</span>
           <h1 class="text-2xl sm:text-4xl font-extrabold leading-snug">أنشئ موقعك أو متجرك الاحترافي خلال ثوانٍ</h1>
-          <p class="text-sm sm:text-base muted text-slate-600 leading-relaxed">تصميم أنيق متجاوب مع الهاتف، سلة طلبات تدعم بنكيلي وسداد ومصرفي، إحصائيات زيارات، وترجمة وكتابة محتوى بالذكاء الاصطناعي.</p>
-          <div class="grid grid-cols-3 gap-3 pt-2 text-center">
-            <div class="p-3 rounded-2xl bg-slate-100/70 border border-slate-200"><strong class="block text-emerald-700 text-sm sm:text-base" dir="ltr">*.${rootDomain}</strong><span class="text-[11px] text-slate-500">نطاق فرعي مجاني</span></div>
-            <div class="p-3 rounded-2xl bg-slate-100/70 border border-slate-200"><strong class="block text-emerald-700 text-sm sm:text-base">Workers AI</strong><span class="text-[11px] text-slate-500">توليد وترجمة</span></div>
-            <div class="p-3 rounded-2xl bg-slate-100/70 border border-slate-200"><strong class="block text-emerald-700 text-sm sm:text-base">سلة + واتساب</strong><span class="text-[11px] text-slate-500">طلبات فورية</span></div>
+          <p class="text-sm sm:text-base muted text-slate-600 leading-relaxed">ابدأ مجاناً بموقعين وذكاء اصطناعي مدمج، أو رقِّ إلى باقة Pro لفتح السلة الإلكترونية والدفع المحلي والدومين الخارجي وعناصر غير محدودة.</p>
+          <div class="grid grid-cols-2 gap-3 pt-2 text-xs">
+            <div class="p-3.5 rounded-2xl bg-slate-100/70 border border-slate-200">
+              <strong class="block text-sm text-slate-900 mb-1">الباقة المجانية (Free)</strong>
+              <span class="block text-slate-600">• حتى موقعين • 6 عناصر/موقع • 3 استخدامات AI</span>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
+              <strong class="block text-sm text-amber-900 mb-1">باقة Pro الاحترافية</strong>
+              <span class="block text-amber-800">• غير محدود • سلة ودفع محلي • دومين خاص • تصدير CSV</span>
+            </div>
           </div>
         </div>
 
@@ -79,9 +86,11 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
           <select id="site-select" class="inp px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white font-bold flex-1 max-w-xs"></select>
           <button id="btn-open-create" class="px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold whitespace-nowrap">+ موقع جديد</button>
         </div>
-        <div id="site-actions-bar" class="hidden flex items-center gap-2">
+        <div id="site-actions-bar" class="hidden flex flex-wrap items-center gap-2">
           <a id="site-live-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold" dir="ltr"></a>
           <button id="btn-copy-link" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">نسخ</button>
+          <button id="btn-qr" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">QR</button>
+          <button id="btn-open-upgrade" class="px-3 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold">ترقية إلى Pro ⭐</button>
         </div>
       </div>
 
@@ -90,15 +99,13 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
       </div>
 
       <div id="site-editor" class="hidden space-y-5">
-        <!-- Quick Stats -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div class="card bg-white border border-slate-200 rounded-2xl p-3.5"><div class="text-[11px] muted text-slate-500">الزيارات</div><div id="stat-views" class="text-xl font-extrabold text-emerald-700 mt-0.5">0</div></div>
           <div class="card bg-white border border-slate-200 rounded-2xl p-3.5"><div class="text-[11px] muted text-slate-500">العناصر</div><div id="stat-items" class="text-xl font-extrabold text-indigo-700 mt-0.5">0</div></div>
-          <div class="card bg-white border border-slate-200 rounded-2xl p-3.5"><div class="text-[11px] muted text-slate-500">الطلبات</div><div id="stat-leads" class="text-xl font-extrabold text-amber-700 mt-0.5">0</div></div>
+          <div class="card bg-white border border-slate-200 rounded-2xl p-3.5"><div class="text-[11px] muted text-slate-500">الذكاء الاصطناعي</div><div id="stat-ai" class="text-xl font-extrabold text-teal-700 mt-0.5">0</div></div>
           <div class="card bg-white border border-slate-200 rounded-2xl p-3.5"><div class="text-[11px] muted text-slate-500">الباقة</div><div id="stat-plan" class="text-xl font-extrabold mt-0.5">Free</div></div>
         </div>
 
-        <!-- Tabs -->
         <div class="card flex gap-1.5 overflow-x-auto bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm">
           <button data-dtab="content" class="dtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap">المحتوى والذكاء</button>
           <button data-dtab="design" class="dtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap">التصميم والألوان</button>
@@ -107,12 +114,11 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
           <button data-dtab="leads" class="dtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap">الطلبات <span id="leads-count" class="bg-emerald-700 text-white text-[11px] px-1.5 py-0.5 rounded-full">0</span></button>
         </div>
 
-        <!-- Content + Workers AI -->
         <div id="dpanel-content" class="dpanel card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/60">
             <div>
               <h3 class="font-bold text-base">محتوى الموقع والذكاء الاصطناعي</h3>
-              <p class="text-xs muted text-slate-500">توليد المحتوى أو ترجمته بين العربية والفرنسية بضغطة واحدة</p>
+              <p id="ai-quota-hint" class="text-xs muted text-slate-500"></p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button id="btn-ai-fill" class="px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold">توليد ذكي ✨</button>
@@ -123,11 +129,15 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
             <div><label class="block text-xs font-semibold mb-1">اسم الموقع</label><input id="ed-title" type="text" class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
             <div><label class="block text-xs font-semibold mb-1">رقم واتساب</label><input id="ed-wa" type="text" dir="ltr" placeholder="+222..." class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
             <div class="sm:col-span-2">
-              <label class="block text-xs font-semibold mb-1">شعار الموقع (رابط أو رفع صورة من الهاتف)</label>
+              <label class="block text-xs font-semibold mb-1">شعار الموقع (رابط أو رفع صورة)</label>
               <div class="flex gap-2">
                 <input id="ed-logo" type="text" dir="ltr" placeholder="https://... أو ارفع صورة" class="inp flex-1 px-3 py-2 text-sm border border-slate-300 rounded-xl" />
                 <label class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer whitespace-nowrap">رفع صورة<input id="logo-file" type="file" accept="image/*" class="hidden" /></label>
               </div>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold mb-1">شريط إعلان أعلى الموقع (ميزة Pro ⭐)</label>
+              <input id="ed-announcement" type="text" placeholder="مثال: توصيل مجاني اليوم في نواكشوط!" class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
             </div>
             <div class="sm:col-span-2"><label class="block text-xs font-semibold mb-1">العنوان الترحيبي (Hero)</label><input id="ed-hero" type="text" class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
             <div class="sm:col-span-2"><label class="block text-xs font-semibold mb-1">الوصف المختصر</label><textarea id="ed-sub" rows="2" class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"></textarea></div>
@@ -136,9 +146,8 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
           <button id="btn-save-content" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm">حفظ المحتوى</button>
         </div>
 
-        <!-- Design & Colors -->
         <div id="dpanel-design" class="dpanel hidden card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-5">
-          <h3 class="font-bold text-base">ألوان التصميم والمظهر</h3>
+          <h3 class="font-bold text-base">ألوان التصميم والمظهر (الألوان الإضافية لباقة Pro ⭐)</h3>
           <div id="color-swatches" class="flex flex-wrap gap-2.5"></div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -163,9 +172,11 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
           <button id="btn-save-design" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm">حفظ التصميم</button>
         </div>
 
-        <!-- Items CRUD + Photo Upload -->
         <div id="dpanel-items" class="dpanel hidden card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-          <h3 class="font-bold text-base">إدارة المنتجات / الخدمات</h3>
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base">إدارة المنتجات / الخدمات</h3>
+            <span id="items-limit-hint" class="text-xs muted text-slate-500"></span>
+          </div>
           <form id="item-form" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-4 rounded-2xl border border-slate-200">
             <input id="it-id" type="hidden" />
             <input id="it-name" type="text" required placeholder="اسم المنتج أو الخدمة" class="inp px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
@@ -184,25 +195,27 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
           <div id="items-wrap" class="space-y-2.5"></div>
         </div>
 
-        <!-- Custom Domain -->
         <div id="dpanel-domain" class="dpanel hidden card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-          <h3 class="font-bold text-base">ربط دومين خارجي (لباقة Pro)</h3>
-          <p class="text-xs muted text-slate-500">أضف سجل CNAME لدى مزود الدومين يشير إلى <strong dir="ltr">customers.${rootDomain}</strong> ثم احفظ الدومين هنا (يُفعّل تلقائياً لباقة Pro).</p>
+          <h3 class="font-bold text-base">ربط دومين خارجي (ميزة Pro ⭐)</h3>
+          <p class="text-xs muted text-slate-500">أضف سجل CNAME لدى مزود الدومين يشير إلى <strong dir="ltr">customers.${rootDomain}</strong> ثم احفظ الدومين هنا.</p>
           <div class="flex flex-col sm:flex-row gap-2">
             <input id="ed-custom-domain" type="text" dir="ltr" placeholder="shop.mybrand.com" class="inp flex-1 px-3 py-2 text-sm border border-slate-300 rounded-xl" />
             <button id="btn-save-domain" class="bg-emerald-700 text-white font-bold px-5 py-2 rounded-xl text-xs">حفظ الدومين</button>
           </div>
         </div>
 
-        <!-- Leads -->
         <div id="dpanel-leads" class="dpanel hidden card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-          <h3 class="font-bold text-base">الطلبات والرسائل الواردة</h3>
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base">الطلبات والرسائل الواردة</h3>
+            <button id="btn-export-csv" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">تصدير CSV (Pro ⭐)</button>
+          </div>
           <div id="leads-wrap" class="space-y-2.5"></div>
         </div>
       </div>
     </section>
   </main>
 
+  <!-- Create Site Modal -->
   <div id="create-modal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
     <div class="card bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
       <div class="flex items-center justify-between"><h3 class="font-bold text-base">إنشاء موقع جديد</h3><button id="btn-close-create" class="font-bold text-sm">✕</button></div>
@@ -213,8 +226,8 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
         </div>
         <input id="ns-title" type="text" required placeholder="اسم المشروع أو المتجر" class="inp w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl" />
         <select id="ns-cat" class="inp w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl bg-white">
-          <option value="store">متجر إلكتروني (مع سلة ودفع)</option>
-          <option value="clinic">عيادة طبية (حجز مواعيد)</option>
+          <option value="store">متجر إلكتروني</option>
+          <option value="clinic">عيادة طبية</option>
           <option value="restaurant">مطعم / كافيه</option>
           <option value="agency">شركة / أكاديمية</option>
         </select>
@@ -223,22 +236,52 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
     </div>
   </div>
 
+  <!-- Upgrade Pro Modal -->
+  <div id="upgrade-modal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="card bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between"><h3 class="font-bold text-base">الترقية إلى باقة Pro ⭐</h3><button id="btn-close-upgrade" class="font-bold text-sm">✕</button></div>
+      <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+        <div>السعر: <strong id="up-price-lbl">500 MRU / شهر</strong></div>
+        <div>حوّل المبلغ عبر بنكيلي / سداد / مصرفي إلى الرقم: <strong dir="ltr" id="up-phone-lbl">+22237239866</strong></div>
+      </div>
+      <form id="upgrade-form" class="space-y-3">
+        <input id="up-phone" type="text" required dir="ltr" placeholder="رقم هاتفك (+222...)" class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+        <select id="up-method" class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white">
+          <option value="بنكيلي (Bankily)">بنكيلي (Bankily)</option>
+          <option value="سداد (Sedad)">سداد (Sedad)</option>
+          <option value="مصرفي (Masrvi)">مصرفي (Masrvi)</option>
+        </select>
+        <input id="up-ref" type="text" required placeholder="رقم العملية / الإيصال" class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+        <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-xl text-sm">إرسال طلب الترقية</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- QR Modal -->
+  <div id="qr-modal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="card bg-white rounded-2xl max-w-xs w-full p-6 shadow-xl text-center space-y-3">
+      <div class="flex items-center justify-between"><h3 class="font-bold text-sm">رمز QR لموقعك</h3><button id="btn-close-qr" class="font-bold text-sm">✕</button></div>
+      <img id="qr-img" src="" alt="QR Code" class="mx-auto w-48 h-48 rounded-xl border border-slate-200" />
+      <p id="qr-url-lbl" class="text-xs font-bold text-emerald-700" dir="ltr"></p>
+    </div>
+  </div>
+
   <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg hidden"></div>
 
   <script>
     const ROOT = '${rootDomain}';
     const COLORS = [
-      { id: 'emerald', name: 'زمردي', hex: '#047857' },
-      { id: 'indigo', name: 'نيلي', hex: '#4338ca' },
-      { id: 'amber', name: 'ذهبي', hex: '#b45309' },
-      { id: 'rose', name: 'ياقوتي', hex: '#be123c' },
-      { id: 'cyan', name: 'سماوي', hex: '#0e7490' },
-      { id: 'slate', name: 'فاخر', hex: '#0f172a' }
+      { id: 'emerald', name: 'زمردي', hex: '#047857', pro: false },
+      { id: 'slate', name: 'فاخر', hex: '#0f172a', pro: false },
+      { id: 'indigo', name: 'نيلي ⭐', hex: '#4338ca', pro: true },
+      { id: 'amber', name: 'ذهبي ⭐', hex: '#b45309', pro: true },
+      { id: 'rose', name: 'ياقوتي ⭐', hex: '#be123c', pro: true },
+      { id: 'cyan', name: 'سماوي ⭐', hex: '#0e7490', pro: true }
     ];
     let token = '', sites = [], currentSiteId = '', activeDtab = 'content', authMode = 'login', isAdmin = false, selectedColor = 'emerald';
+    let limits = { free_max_sites: 2, free_max_items: 6, free_max_ai: 3, pro_price_mru: '500 MRU / شهر', payment_phone: '+22237239866', global_banner: '' };
     try { token = localStorage.getItem('elkafi_token') || ''; } catch {}
 
-    // UI Dark mode
     function applyUiMode(dark) {
       document.body.classList.toggle('dark-ui', dark);
       document.getElementById('btn-ui-mode').textContent = dark ? '☀️' : '🌙';
@@ -252,9 +295,8 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
 
     function toast(msg) {
       const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 2800);
+      el.textContent = msg; el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3000);
     }
 
     async function compressImage(file) {
@@ -263,34 +305,19 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
         reader.onload = () => {
           const img = new Image();
           img.onload = () => {
-            const max = 640;
-            const scale = Math.min(1, max / Math.max(img.width, img.height));
+            const max = 640, scale = Math.min(1, max / Math.max(img.width, img.height));
             const canvas = document.createElement('canvas');
-            canvas.width = Math.round(img.width * scale);
-            canvas.height = Math.round(img.height * scale);
+            canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
             canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
             resolve(canvas.toDataURL('image/jpeg', 0.72));
           };
-          img.onerror = reject;
-          img.src = reader.result;
+          img.onerror = reject; img.src = reader.result;
         };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
+        reader.onerror = reject; reader.readAsDataURL(file);
       });
     }
-
-    document.getElementById('logo-file').onchange = async (e) => {
-      if (e.target.files?.[0]) {
-        document.getElementById('ed-logo').value = await compressImage(e.target.files[0]);
-        toast('تم تجهيز الشعار، اضغط حفظ المحتوى');
-      }
-    };
-    document.getElementById('it-file').onchange = async (e) => {
-      if (e.target.files?.[0]) {
-        document.getElementById('it-img').value = await compressImage(e.target.files[0]);
-        toast('تم تجهيز صورة المنتج');
-      }
-    };
+    document.getElementById('logo-file').onchange = async (e) => { if (e.target.files?.[0]) { document.getElementById('ed-logo').value = await compressImage(e.target.files[0]); toast('تم تجهيز الشعار'); } };
+    document.getElementById('it-file').onchange = async (e) => { if (e.target.files?.[0]) { document.getElementById('it-img').value = await compressImage(e.target.files[0]); toast('تم تجهيز الصورة'); } };
 
     async function api(path, opts = {}) {
       const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
@@ -324,25 +351,14 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
 
     document.getElementById('auth-form').onsubmit = async (e) => {
       e.preventDefault();
-      const errEl = document.getElementById('auth-err');
-      errEl.classList.add('hidden');
+      const errEl = document.getElementById('auth-err'); errEl.classList.add('hidden');
       try {
         const path = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
-        const res = await api(path, {
-          method: 'POST',
-          body: JSON.stringify({
-            email: document.getElementById('auth-email').value.trim(),
-            password: document.getElementById('auth-pass').value,
-            name: document.getElementById('auth-name').value.trim()
-          })
-        });
+        const res = await api(path, { method: 'POST', body: JSON.stringify({ email: document.getElementById('auth-email').value.trim(), password: document.getElementById('auth-pass').value, name: document.getElementById('auth-name').value.trim() }) });
         token = res.token;
         try { localStorage.setItem('elkafi_token', token); } catch {}
         await loadDashboard();
-      } catch (err) {
-        errEl.textContent = err.message;
-        errEl.classList.remove('hidden');
-      }
+      } catch (err) { errEl.textContent = err.message; errEl.classList.remove('hidden'); }
     };
 
     async function loadDashboard() {
@@ -356,39 +372,43 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
         const data = await api('/api/sites');
         sites = data.sites || [];
         isAdmin = !!data.isAdmin;
+        if (data.settings) {
+          limits = { ...limits, ...data.settings };
+          const gb = document.getElementById('global-banner');
+          if (limits.global_banner) { gb.textContent = limits.global_banner; gb.classList.remove('hidden'); }
+          else gb.classList.add('hidden');
+          document.getElementById('up-price-lbl').textContent = limits.pro_price_mru;
+          document.getElementById('up-phone-lbl').textContent = limits.payment_phone;
+        }
         document.getElementById('view-public').classList.add('hidden');
         document.getElementById('view-dash').classList.remove('hidden');
         document.getElementById('auth-nav').innerHTML =
           (isAdmin ? '<a href="/admin" class="text-xs font-bold bg-amber-100 text-amber-800 px-3 py-1.5 rounded-lg">إدارة المنصة</a>' : '') +
           '<button id="btn-logout" class="text-xs font-bold text-rose-600 px-3 py-1.5 rounded-lg">خروج</button>';
-        document.getElementById('btn-logout').onclick = () => {
-          token = '';
-          try { localStorage.removeItem('elkafi_token'); } catch {}
-          loadDashboard();
-        };
+        document.getElementById('btn-logout').onclick = () => { token = ''; try { localStorage.removeItem('elkafi_token'); } catch {} loadDashboard(); };
         renderSites();
       } catch {
-        token = '';
-        try { localStorage.removeItem('elkafi_token'); } catch {}
-        loadDashboard();
+        token = ''; try { localStorage.removeItem('elkafi_token'); } catch {} loadDashboard();
       }
     }
 
-    function renderSwatches() {
-      document.getElementById('color-swatches').innerHTML = COLORS.map(c =>
-        '<button type="button" onclick="pickColor(\\'' + c.id + '\\')" class="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold ' + (selectedColor === c.id ? 'border-emerald-700 ring-2 ring-emerald-200' : 'border-slate-300') + '">' +
-        '<span class="w-4 h-4 rounded-full" style="background:' + c.hex + '"></span><span>' + c.name + '</span></button>'
-      ).join('');
+    function renderSwatches(isPro) {
+      document.getElementById('color-swatches').innerHTML = COLORS.map(c => {
+        const locked = c.pro && !isPro;
+        return '<button type="button" onclick="pickColor(\\'' + c.id + '\\',' + locked + ')" class="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold ' + (selectedColor === c.id ? 'border-emerald-700 ring-2 ring-emerald-200' : 'border-slate-300') + (locked ? ' opacity-60' : '') + '">' +
+        '<span class="w-4 h-4 rounded-full" style="background:' + c.hex + '"></span><span>' + c.name + '</span></button>';
+      }).join('');
     }
-    window.pickColor = (id) => { selectedColor = id; renderSwatches(); };
+    window.pickColor = (id, locked) => {
+      if (locked) { toast('هذا اللون متاح في باقة Pro فقط'); return; }
+      selectedColor = id;
+      const s = sites.find(x => x.id === currentSiteId);
+      renderSwatches(s?.plan === 'pro');
+    };
 
     function renderSites() {
-      const empty = document.getElementById('sites-empty');
-      const editor = document.getElementById('site-editor');
-      const actions = document.getElementById('site-actions-bar');
-      if (sites.length === 0) {
-        empty.classList.remove('hidden'); editor.classList.add('hidden'); actions.classList.add('hidden'); return;
-      }
+      const empty = document.getElementById('sites-empty'), editor = document.getElementById('site-editor'), actions = document.getElementById('site-actions-bar');
+      if (sites.length === 0) { empty.classList.remove('hidden'); editor.classList.add('hidden'); actions.classList.add('hidden'); return; }
       empty.classList.add('hidden'); editor.classList.remove('hidden'); actions.classList.remove('hidden');
       if (!currentSiteId || !sites.some(s => s.id === currentSiteId)) currentSiteId = sites[0].id;
       const sel = document.getElementById('site-select');
@@ -397,24 +417,33 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
       switchDtab(activeDtab);
       loadSiteDetails();
     }
-
     document.getElementById('site-select').onchange = (e) => { currentSiteId = e.target.value; loadSiteDetails(); };
 
     async function loadSiteDetails() {
       const site = sites.find(s => s.id === currentSiteId);
       if (!site) return;
+      const isPro = site.plan === 'pro';
       const liveUrl = 'https://' + site.subdomain + '.' + ROOT;
       const link = document.getElementById('site-live-link');
-      link.href = liveUrl;
-      link.textContent = site.subdomain + '.' + ROOT + ' ↗';
+      link.href = liveUrl; link.textContent = site.subdomain + '.' + ROOT + ' ↗';
       document.getElementById('btn-copy-link').onclick = () => { navigator.clipboard?.writeText(liveUrl); toast('تم نسخ الرابط'); };
+      document.getElementById('btn-qr').onclick = () => {
+        document.getElementById('qr-img').src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(liveUrl);
+        document.getElementById('qr-url-lbl').textContent = liveUrl;
+        document.getElementById('qr-modal').classList.remove('hidden'); document.getElementById('qr-modal').classList.add('flex');
+      };
+      document.getElementById('btn-open-upgrade').classList.toggle('hidden', isPro);
 
       document.getElementById('stat-views').textContent = site.views_count || 0;
-      document.getElementById('stat-plan').textContent = site.plan === 'pro' ? 'Pro' : 'Free';
+      document.getElementById('stat-plan').textContent = isPro ? 'Pro ⭐' : 'Free';
+      document.getElementById('stat-ai').textContent = isPro ? 'غير محدود' : ((site.ai_uses || 0) + ' / ' + limits.free_max_ai);
+      document.getElementById('ai-quota-hint').textContent = isPro ? 'مفتوح بلا حدود لباقة Pro' : ('متبقي في المجاني: ' + Math.max(0, Number(limits.free_max_ai) - (site.ai_uses || 0)) + ' محاولات');
 
       document.getElementById('ed-title').value = site.title || '';
       document.getElementById('ed-wa').value = site.whatsapp || '';
       document.getElementById('ed-logo').value = site.logo_url || '';
+      document.getElementById('ed-announcement').value = site.announcement || '';
+      document.getElementById('ed-announcement').disabled = !isPro;
       document.getElementById('ed-hero').value = site.hero_title || '';
       document.getElementById('ed-sub').value = site.hero_sub || '';
       document.getElementById('ed-about').value = site.about_text || '';
@@ -422,7 +451,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
 
       const th = JSON.parse(site.theme_json || '{}');
       selectedColor = th.color || 'emerald';
-      renderSwatches();
+      renderSwatches(isPro);
       document.getElementById('ed-mode').value = th.mode || 'light';
       document.getElementById('ed-dir').value = th.dir || 'rtl';
 
@@ -436,13 +465,13 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
       document.getElementById('soc-ig').value = soc.instagram || '';
       document.getElementById('soc-map').value = soc.maps || '';
 
-      const [itemsRes, leadsRes] = await Promise.all([
-        api('/api/sites/' + site.id + '/items'),
-        api('/api/sites/' + site.id + '/leads')
-      ]);
-
+      const [itemsRes, leadsRes] = await Promise.all([api('/api/sites/' + site.id + '/items'), api('/api/sites/' + site.id + '/leads')]);
       window.__itemsCache = itemsRes.items || [];
-      document.getElementById('stat-items').textContent = window.__itemsCache.length;
+      window.__leadsCache = leadsRes.leads || [];
+
+      document.getElementById('stat-items').textContent = isPro ? window.__itemsCache.length : (window.__itemsCache.length + ' / ' + limits.free_max_items);
+      document.getElementById('items-limit-hint').textContent = isPro ? 'عناصر غير محدودة' : ('الحد المجاني: ' + limits.free_max_items + ' عناصر');
+
       document.getElementById('items-wrap').innerHTML = window.__itemsCache.map(it =>
         '<div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 text-xs">' +
           '<div><strong>' + it.name + '</strong> <span class="text-emerald-700 font-bold">(' + it.price + ')</span><div class="muted text-slate-500 mt-0.5">' + it.description + '</div></div>' +
@@ -450,10 +479,8 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
         '</div>'
       ).join('') || '<div class="text-xs muted text-slate-400">لا توجد عناصر بعد</div>';
 
-      const leads = leadsRes.leads || [];
-      document.getElementById('stat-leads').textContent = leads.length;
-      document.getElementById('leads-count').textContent = leads.length;
-      document.getElementById('leads-wrap').innerHTML = leads.map(ld =>
+      document.getElementById('leads-count').textContent = window.__leadsCache.length;
+      document.getElementById('leads-wrap').innerHTML = window.__leadsCache.map(ld =>
         '<div class="p-3 rounded-xl border border-slate-200 text-xs flex flex-wrap items-center justify-between gap-2">' +
           '<div><strong>' + ld.customer_name + '</strong> — <span dir="ltr">' + ld.customer_phone + '</span><p class="muted text-slate-600 mt-1 whitespace-pre-line">' + ld.message + '</p></div>' +
           '<select onchange="setLeadStatus(\\'' + ld.id + '\\', this.value)" class="inp px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold">' +
@@ -466,25 +493,27 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
     }
 
     window.editItem = (id) => {
-      const it = (window.__itemsCache || []).find(x => x.id === id);
-      if (!it) return;
-      document.getElementById('it-id').value = it.id;
-      document.getElementById('it-name').value = it.name;
-      document.getElementById('it-price').value = it.price;
-      document.getElementById('it-badge').value = it.badge || '';
-      document.getElementById('it-img').value = it.image_url || '';
-      document.getElementById('it-desc').value = it.description;
-      document.getElementById('it-submit').textContent = 'حفظ التعديل';
-      document.getElementById('it-cancel').classList.remove('hidden');
+      const it = (window.__itemsCache || []).find(x => x.id === id); if (!it) return;
+      document.getElementById('it-id').value = it.id; document.getElementById('it-name').value = it.name;
+      document.getElementById('it-price').value = it.price; document.getElementById('it-badge').value = it.badge || '';
+      document.getElementById('it-img').value = it.image_url || ''; document.getElementById('it-desc').value = it.description;
+      document.getElementById('it-submit').textContent = 'حفظ التعديل'; document.getElementById('it-cancel').classList.remove('hidden');
     };
     document.getElementById('it-cancel').onclick = () => {
-      document.getElementById('item-form').reset();
-      document.getElementById('it-id').value = '';
-      document.getElementById('it-submit').textContent = 'إضافة عنصر';
-      document.getElementById('it-cancel').classList.add('hidden');
+      document.getElementById('item-form').reset(); document.getElementById('it-id').value = '';
+      document.getElementById('it-submit').textContent = 'إضافة عنصر'; document.getElementById('it-cancel').classList.add('hidden');
     };
     window.delItem = async (id) => { await api('/api/sites/' + currentSiteId + '/items/' + id, { method: 'DELETE' }); toast('تم الحذف'); loadSiteDetails(); };
     window.setLeadStatus = async (leadId, status) => { await api('/api/sites/' + currentSiteId + '/leads/' + leadId, { method: 'PATCH', body: JSON.stringify({ status }) }); toast('تم التحديث'); };
+
+    document.getElementById('btn-export-csv').onclick = () => {
+      const site = sites.find(s => s.id === currentSiteId);
+      if (site?.plan !== 'pro') { toast('تصدير CSV متاح في باقة Pro فقط'); return; }
+      const rows = [['الاسم', 'الهاتف', 'الرسالة', 'الحالة', 'التاريخ'], ...(window.__leadsCache || []).map(l => [l.customer_name, l.customer_phone, l.message.replace(/\\n/g, ' '), l.status, l.created_at])];
+      const csv = '\\uFEFF' + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = site.subdomain + '-leads.csv'; a.click();
+    };
 
     async function saveSitePayload() {
       try {
@@ -494,6 +523,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
             title: document.getElementById('ed-title').value.trim(),
             whatsapp: document.getElementById('ed-wa').value.trim(),
             logo_url: document.getElementById('ed-logo').value.trim(),
+            announcement: document.getElementById('ed-announcement').value.trim(),
             hero_title: document.getElementById('ed-hero').value.trim(),
             hero_sub: document.getElementById('ed-sub').value.trim(),
             about_text: document.getElementById('ed-about').value.trim(),
@@ -504,8 +534,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
           })
         });
         sites = sites.map(s => s.id === currentSiteId ? updated.site : s);
-        renderSites();
-        toast('تم الحفظ بنجاح');
+        renderSites(); toast('تم الحفظ بنجاح');
       } catch (err) { toast(err.message); }
     }
     document.getElementById('btn-save-content').onclick = saveSitePayload;
@@ -513,15 +542,11 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
     document.getElementById('btn-save-domain').onclick = saveSitePayload;
 
     document.getElementById('btn-ai-fill').onclick = async () => {
-      const btn = document.getElementById('btn-ai-fill');
-      btn.disabled = true; btn.textContent = 'جارٍ التوليد...';
+      const btn = document.getElementById('btn-ai-fill'); btn.disabled = true; btn.textContent = 'جارٍ التوليد...';
       try {
         const res = await api('/api/ai/generate-site', { method: 'POST', body: JSON.stringify({ siteId: currentSiteId }) });
-        sites = sites.map(s => s.id === currentSiteId ? res.site : s);
-        toast('تم توليد المحتوى والمنتجات بنجاح ✨');
-        loadSiteDetails();
-      } catch (err) { toast(err.message); }
-      finally { btn.disabled = false; btn.textContent = 'توليد ذكي ✨'; }
+        sites = sites.map(s => s.id === currentSiteId ? res.site : s); toast('تم توليد المحتوى بنجاح ✨'); loadSiteDetails();
+      } catch (err) { toast(err.message); } finally { btn.disabled = false; btn.textContent = 'توليد ذكي ✨'; }
     };
 
     document.getElementById('btn-ai-translate').onclick = async () => {
@@ -530,28 +555,19 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
       btn.disabled = true; btn.textContent = 'جارٍ الترجمة...';
       try {
         const res = await api('/api/ai/translate-site', { method: 'POST', body: JSON.stringify({ siteId: currentSiteId, targetLang }) });
-        sites = sites.map(s => s.id === currentSiteId ? res.site : s);
-        toast('تمت ترجمة الموقع بنجاح 🌐');
-        loadSiteDetails();
-      } catch (err) { toast(err.message); }
-      finally { btn.disabled = false; btn.textContent = 'ترجمة عربي ⇄ فرنسي 🌐'; }
+        sites = sites.map(s => s.id === currentSiteId ? res.site : s); toast('تمت الترجمة بنجاح 🌐'); loadSiteDetails();
+      } catch (err) { toast(err.message); } finally { btn.disabled = false; btn.textContent = 'ترجمة عربي ⇄ فرنسي 🌐'; }
     };
 
     document.getElementById('item-form').onsubmit = async (e) => {
       e.preventDefault();
-      const id = document.getElementById('it-id').value;
-      const payload = {
-        name: document.getElementById('it-name').value.trim(),
-        price: document.getElementById('it-price').value.trim(),
-        badge: document.getElementById('it-badge').value.trim(),
-        image_url: document.getElementById('it-img').value.trim(),
-        description: document.getElementById('it-desc').value.trim()
-      };
-      if (id) await api('/api/sites/' + currentSiteId + '/items/' + id, { method: 'PUT', body: JSON.stringify(payload) });
-      else await api('/api/sites/' + currentSiteId + '/items', { method: 'POST', body: JSON.stringify(payload) });
-      toast(id ? 'تم تعديل العنصر' : 'تمت إضافة العنصر');
-      document.getElementById('it-cancel').click();
-      loadSiteDetails();
+      try {
+        const id = document.getElementById('it-id').value;
+        const payload = { name: document.getElementById('it-name').value.trim(), price: document.getElementById('it-price').value.trim(), badge: document.getElementById('it-badge').value.trim(), image_url: document.getElementById('it-img').value.trim(), description: document.getElementById('it-desc').value.trim() };
+        if (id) await api('/api/sites/' + currentSiteId + '/items/' + id, { method: 'PUT', body: JSON.stringify(payload) });
+        else await api('/api/sites/' + currentSiteId + '/items', { method: 'POST', body: JSON.stringify(payload) });
+        toast(id ? 'تم التعديل' : 'تمت الإضافة'); document.getElementById('it-cancel').click(); loadSiteDetails();
+      } catch (err) { toast(err.message); }
     };
 
     document.getElementById('btn-open-create').onclick = () => { document.getElementById('create-modal').classList.remove('hidden'); document.getElementById('create-modal').classList.add('flex'); };
@@ -562,6 +578,18 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
         const res = await api('/api/sites', { method: 'POST', body: JSON.stringify({ subdomain: document.getElementById('ns-sub').value.trim().toLowerCase(), title: document.getElementById('ns-title').value.trim(), category: document.getElementById('ns-cat').value }) });
         sites.unshift(res.site); currentSiteId = res.site.id; e.target.reset();
         document.getElementById('btn-close-create').click(); renderSites(); toast('تم إنشاء الموقع بنجاح!');
+      } catch (err) { toast(err.message); }
+    };
+
+    document.getElementById('btn-open-upgrade').onclick = () => { document.getElementById('upgrade-modal').classList.remove('hidden'); document.getElementById('upgrade-modal').classList.add('flex'); };
+    document.getElementById('btn-close-upgrade').onclick = () => { document.getElementById('upgrade-modal').classList.add('hidden'); document.getElementById('upgrade-modal').classList.remove('flex'); };
+    document.getElementById('btn-close-qr').onclick = () => { document.getElementById('qr-modal').classList.add('hidden'); document.getElementById('qr-modal').classList.remove('flex'); };
+
+    document.getElementById('upgrade-form').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await api('/api/upgrades', { method: 'POST', body: JSON.stringify({ site_id: currentSiteId, phone: document.getElementById('up-phone').value.trim(), payment_method: document.getElementById('up-method').value, transaction_ref: document.getElementById('up-ref').value.trim() }) });
+        e.target.reset(); document.getElementById('btn-close-upgrade').click(); toast('تم إرسال طلب الترقية بنجاح، سيتم التفعيل قريباً');
       } catch (err) { toast(err.message); }
     };
 

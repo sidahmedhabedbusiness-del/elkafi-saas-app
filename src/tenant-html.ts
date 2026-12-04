@@ -6,6 +6,7 @@ export interface SiteRecord {
   category: string;
   whatsapp: string;
   logo_url: string;
+  announcement?: string;
   hero_title: string;
   hero_sub: string;
   about_text: string;
@@ -13,6 +14,7 @@ export interface SiteRecord {
   sections_json: string;
   social_json: string;
   plan: string;
+  ai_uses?: number;
   views_count?: number;
   is_active?: number;
 }
@@ -57,11 +59,13 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
   try { sections = { ...sections, ...JSON.parse(site.sections_json || '{}') }; } catch {}
   try { social = { ...social, ...JSON.parse(site.social_json || '{}') }; } catch {}
 
-  const pal = COLOR_MAP[theme.color] || COLOR_MAP.emerald;
+  const isPro = site.plan === 'pro';
+  const colorKey = isPro ? theme.color : (theme.color === 'slate' ? 'slate' : 'emerald');
+  const pal = COLOR_MAP[colorKey] || COLOR_MAP.emerald;
   const isDark = theme.mode === 'dark';
   const isLtr = theme.dir === 'ltr';
   const lang = isLtr ? 'fr' : 'ar';
-  const isStore = site.category === 'store';
+  const hasCart = isPro && site.category === 'store';
 
   const bgMain = isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900';
   const bgHeader = isDark ? 'bg-slate-950/85 border-slate-800' : 'bg-white/85 border-slate-200';
@@ -75,13 +79,13 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
   const ogImg = logoSrc.startsWith('http') ? logoSrc : '';
 
   const catTitlesAr: Record<string, { badge: string; items: string; cta: string; form: string }> = {
-    store: { badge: 'متجر إلكتروني', items: 'المنتجات المتوفرة', cta: 'أضف للسلة', form: 'إتمام الطلب أو الاستفسار' },
+    store: { badge: 'متجر إلكتروني', items: 'المنتجات المتوفرة', cta: hasCart ? 'أضف للسلة' : 'اطلب عبر واتساب', form: 'إتمام الطلب أو الاستفسار' },
     clinic: { badge: 'عيادة وخدمات طبية', items: 'الخدمات الطبية', cta: 'احجز موعداً', form: 'حجز موعد إلكتروني' },
     restaurant: { badge: 'مطعم ومأكولات', items: 'قائمة الطعام', cta: 'اطلب الآن', form: 'طلب توصيل أو حجز' },
     agency: { badge: 'خدمات وتدريب', items: 'الخدمات والبرامج', cta: 'تواصل معنا', form: 'أرسل استفسارك' },
   };
   const catTitlesFr: Record<string, { badge: string; items: string; cta: string; form: string }> = {
-    store: { badge: 'Boutique en ligne', items: 'Nos Produits', cta: 'Ajouter au panier', form: 'Finaliser la commande' },
+    store: { badge: 'Boutique en ligne', items: 'Nos Produits', cta: hasCart ? 'Ajouter au panier' : 'Commander', form: 'Passer une commande' },
     clinic: { badge: 'Clinique Médicale', items: 'Services Médicaux', cta: 'Prendre RDV', form: 'Réserver un rendez-vous' },
     restaurant: { badge: 'Restaurant & Café', items: 'Notre Menu', cta: 'Commander', form: 'Commander ou réserver' },
     agency: { badge: 'Services & Formation', items: 'Nos Services', cta: 'Contacter', form: 'Envoyer une demande' },
@@ -133,6 +137,8 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
   <style>body{font-family:'Cairo',system-ui,sans-serif;}</style>
 </head>
 <body class="${bgMain} min-h-screen flex flex-col">
+  ${isPro && site.announcement ? `<div class="text-center text-xs font-bold text-white py-2 px-4" style="background:${pal.grad}">${esc(site.announcement)}</div>` : ''}
+
   <header class="${bgHeader} backdrop-blur border-b sticky top-0 z-30">
     <div class="px-4 sm:px-6 py-3.5 flex items-center justify-between max-w-6xl w-full mx-auto gap-3">
       <div class="flex items-center gap-3 min-w-0">
@@ -140,7 +146,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
         <span class="font-extrabold text-base sm:text-xl truncate">${esc(site.title)}</span>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        ${isStore ? `<button id="btn-open-cart" class="relative px-3.5 py-2 rounded-xl border ${borderCol} text-xs font-bold flex items-center gap-1.5"><span>${labels.cartTitle}</span><span id="cart-badge" class="px-1.5 py-0.5 rounded-full text-white text-[11px]" style="background:${pal.hex}">0</span></button>` : ''}
+        ${hasCart ? `<button id="btn-open-cart" class="relative px-3.5 py-2 rounded-xl border ${borderCol} text-xs font-bold flex items-center gap-1.5"><span>${labels.cartTitle}</span><span id="cart-badge" class="px-1.5 py-0.5 rounded-full text-white text-[11px]" style="background:${pal.hex}">0</span></button>` : ''}
         <a href="#order-form" class="text-xs sm:text-sm font-bold px-4 py-2 rounded-xl text-white shadow-sm transition" style="background:${pal.grad}">${catText.cta}</a>
       </div>
     </div>
@@ -162,9 +168,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
     ${
       sections.items && items.length > 0
         ? `<section>
-            <div class="flex items-center justify-between mb-5">
-              <h2 class="text-xl font-extrabold">${catText.items}</h2>
-            </div>
+            <h2 class="text-xl font-extrabold mb-5">${catText.items}</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               ${items
                 .map((item) => {
@@ -185,7 +189,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
                       <div class="flex items-center justify-between pt-3 border-t ${borderCol}">
                         <span class="font-extrabold text-sm" dir="ltr" style="color:${pal.hex}">${esc(item.price)}</span>
                         ${
-                          isStore
+                          hasCart
                             ? `<button onclick="addToCart('${esc(item.id)}','${esc(item.name)}','${esc(item.price)}')" class="text-xs font-bold px-3.5 py-2 rounded-xl text-white" style="background:${pal.grad}">${catText.cta}</button>`
                             : `<a href="${waLink}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold px-3.5 py-2 rounded-xl text-white" style="background:${pal.grad}">${catText.cta}</a>`
                         }
@@ -219,7 +223,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
                 <input id="lead-phone" type="text" required dir="ltr" placeholder="${labels.phonePh}" class="px-3.5 py-2.5 text-sm rounded-xl border ${inputCls}" />
               </div>
               ${
-                isStore
+                hasCart
                   ? `<div>
                       <label class="block text-xs font-bold mb-1.5">${labels.payMethod}</label>
                       <select id="lead-pay" class="w-full px-3.5 py-2.5 text-sm rounded-xl border ${inputCls}">
@@ -243,7 +247,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
   <footer class="px-6 py-6 border-t ${borderCol} flex flex-wrap items-center justify-between gap-2 text-xs ${textMuted} max-w-6xl w-full mx-auto">
     <span>© ${new Date().getFullYear()} ${esc(site.title)}</span>
     ${socialLinks ? `<div>${socialLinks}</div>` : ''}
-    ${site.plan === 'free' ? `<a href="https://${esc(rootDomain)}" class="font-semibold hover:underline">${labels.powered} • ${esc(rootDomain)}</a>` : ''}
+    ${!isPro ? `<a href="https://${esc(rootDomain)}" class="font-semibold hover:underline">${labels.powered} • ${esc(rootDomain)}</a>` : ''}
   </footer>
 
   <script>
