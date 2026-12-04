@@ -3,6 +3,7 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
   password_hash TEXT NOT NULL,
+  is_banned INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -15,6 +16,7 @@ CREATE TABLE IF NOT EXISTS sites (
   category TEXT NOT NULL DEFAULT 'store',
   whatsapp TEXT NOT NULL DEFAULT '',
   logo_url TEXT NOT NULL DEFAULT '',
+  announcement TEXT NOT NULL DEFAULT '',
   hero_title TEXT NOT NULL,
   hero_sub TEXT NOT NULL DEFAULT '',
   about_text TEXT NOT NULL DEFAULT '',
@@ -22,6 +24,8 @@ CREATE TABLE IF NOT EXISTS sites (
   sections_json TEXT NOT NULL DEFAULT '{"items":true,"about":true,"form":true}',
   social_json TEXT NOT NULL DEFAULT '{}',
   plan TEXT NOT NULL DEFAULT 'free',
+  pro_expires_at TEXT NOT NULL DEFAULT '',
+  ai_uses INTEGER NOT NULL DEFAULT 0,
   views_count INTEGER NOT NULL DEFAULT 0,
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -59,3 +63,19 @@ CREATE TABLE IF NOT EXISTS site_leads (
 );
 
 CREATE INDEX IF NOT EXISTS idx_leads_site ON site_leads(site_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS upgrade_requests (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  site_id TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  payment_method TEXT NOT NULL,
+  transaction_ref TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS platform_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
