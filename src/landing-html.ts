@@ -316,8 +316,17 @@ export function renderLandingAndDashboardHtml(rootDomain: string): string {
         reader.onerror = reject; reader.readAsDataURL(file);
       });
     }
-    document.getElementById('logo-file').onchange = async (e) => { if (e.target.files?.[0]) { document.getElementById('ed-logo').value = await compressImage(e.target.files[0]); toast('تم تجهيز الشعار'); } };
-    document.getElementById('it-file').onchange = async (e) => { if (e.target.files?.[0]) { document.getElementById('it-img').value = await compressImage(e.target.files[0]); toast('تم تجهيز الصورة'); } };
+    async function uploadImageToR2(file) {
+      const dataUrl = await compressImage(file);
+      try {
+        const res = await api('/api/sites/' + currentSiteId + '/upload', { method: 'POST', body: JSON.stringify({ dataUrl }) });
+        return res.url;
+      } catch {
+        return dataUrl;
+      }
+    }
+    document.getElementById('logo-file').onchange = async (e) => { if (e.target.files?.[0]) { toast('جارٍ رفع الشعار...'); document.getElementById('ed-logo').value = await uploadImageToR2(e.target.files[0]); toast('تم رفع الشعار بنجاح'); } };
+    document.getElementById('it-file').onchange = async (e) => { if (e.target.files?.[0]) { toast('جارٍ رفع الصورة...'); document.getElementById('it-img').value = await uploadImageToR2(e.target.files[0]); toast('تم رفع الصورة بنجاح'); } };
 
     async function api(path, opts = {}) {
       const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };

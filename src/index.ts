@@ -7,6 +7,8 @@ import { renderTenantSiteHtml, SiteItemRecord, SiteRecord } from './tenant-html'
 type Env = {
   DB: D1Database;
   AI?: { run: (model: string, input: unknown) => Promise<any> };
+  MEDIA?: R2Bucket;
+  CACHE?: KVNamespace;
   ROOT_DOMAIN: string;
   ADMIN_EMAIL?: string;
   JWT_SECRET: string;
@@ -25,13 +27,13 @@ const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 function resolveHost(hostHeader: string | undefined, rootDomain: string) {
   const host = (hostHeader || '').split(':')[0].toLowerCase();
   if (!host || host === rootDomain || host === `www.${rootDomain}` || host === `dash.${rootDomain}` || host.endsWith('.workers.dev')) {
-    return { isPlatform: true, subdomain: null, customDomain: null };
+    return { isPlatform: true, subdomain: null, customDomain: null, host };
   }
   if (host.endsWith(`.${rootDomain}`)) {
     const sub = host.slice(0, -(rootDomain.length + 1));
-    if (sub && !sub.includes('.')) return { isPlatform: false, subdomain: sub, customDomain: null };
+    if (sub && !sub.includes('.')) return { isPlatform: false, subdomain: sub, customDomain: null, host };
   }
-  return { isPlatform: false, subdomain: null, customDomain: host };
+  return { isPlatform: false, subdomain: null, customDomain: host, host };
 }
 
 async function findSiteByHost(db: D1Database, hostHeader: string | undefined, rootDomain: string): Promise<SiteRecord | null> {
@@ -40,6 +42,15 @@ async function findSiteByHost(db: D1Database, hostHeader: string | undefined, ro
   if (resolved.subdomain) return db.prepare('SELECT * FROM sites WHERE subdomain = ? AND is_active = 1').bind(resolved.subdomain).first<SiteRecord>();
   if (resolved.customDomain) return db.prepare("SELECT * FROM sites WHERE custom_domain = ? AND plan = 'pro' AND is_active = 1").bind(resolved.customDomain).first<SiteRecord>();
   return null;
+}
+
+async function invalidateSiteCache(env: Env, siteId: string) {
+  if (!env.CACHE) return;
+  const rootDomain = env.ROOT_DOMAIN || 'elkafi.app';
+  const site = await env.DB.prepare('SELECT subdomain, custom_domain FROM sites WHERE id = ?').bind(siteId).first<{ subdomain: string; custom_domain?: string }>();
+  if (!site) return;
+  await env.CACHE.delete(`site_html:${site.subdomain}.${rootDomain}`);
+  if (site.custom_domain) await env.CACHE.delete(`site_html:${site.custom_domain}`);
 }
 
 async function getPlatformSettings(db: D1Database): Promise<Record<string, string>> {
@@ -70,7 +81,20 @@ function extractAiText(aiRes: any): string {
   return aiRes?.choices?.[0]?.message?.content || '';
 }
 
-app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v4' }));
+app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v5', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
+
+// Serve R2 Media files with long-lived edge cache
+app.get('/media/*', async (c) => {
+  if (!c.env.MEDIA) return c.notFound();
+  const key = c.req.path.replace(/^\/media\//, '');
+  if (!key || key.includes('..')) return c.notFound();
+  const obj = await c.env.MEDIA.get(key);
+  if (!obj) return c.notFound();
+  const headers = new Headers();
+  obj.writeHttpMetadata(headers);
+  headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  return new Response(obj.body, { headers });
+});
 
 app.post('/api/public/lead', async (c) => {
   const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
@@ -120,7 +144,30 @@ for (const path of ['/api/sites/*', '/api/sites', '/api/ai/*', '/api/upgrades'])
   });
 }
 
-// Upgrade Request
+// R2 Image Upload endpoint (isolated per site_id)
+app.post('/api/sites/:id/upload', async (c) => {
+  if (!c.env.MEDIA) return c.json({ error: 'R2 not configured' }, 503);
+  const user = c.get('user');
+  const siteId = c.req.param('id');
+  const own = await c.env.DB.prepare('SELECT id FROM sites WHERE id = ? AND owner_id = ?').bind(siteId, user.sub).first();
+  if (!own) return c.json({ error: 'Not found' }, 404);
+
+  const { dataUrl } = await c.req.json<{ dataUrl?: string }>();
+  const m = (dataUrl || '').match(/^data:(image\/[a-zA-Z+]+);base64,(.+)$/);
+  if (!m) return c.json({ error: 'صيغة صورة غير صالحة' }, 400);
+
+  const contentType = m[1];
+  const binStr = atob(m[2]);
+  const bytes = new Uint8Array(binStr.length);
+  for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+  if (bytes.byteLength > 2 * 1024 * 1024) return c.json({ error: 'حجم الصورة كبير جداً' }, 400);
+
+  const ext = contentType.includes('png') ? 'png' : 'jpg';
+  const key = `sites/${siteId}/${crypto.randomUUID()}.${ext}`;
+  await c.env.MEDIA.put(key, bytes, { httpMetadata: { contentType } });
+  return c.json({ url: `/media/${key}` });
+});
+
 app.post('/api/upgrades', async (c) => {
   const user = c.get('user');
   const body = await c.req.json<{ site_id?: string; phone?: string; payment_method?: string; transaction_ref?: string }>();
@@ -131,7 +178,6 @@ app.post('/api/upgrades', async (c) => {
   return c.json({ ok: true });
 });
 
-// Workers AI: Generate & Translate with Free quota enforcement
 app.post('/api/ai/generate-site', async (c) => {
   try {
     if (!c.env.AI) return c.json({ error: 'Workers AI غير مفعل' }, 503);
@@ -143,7 +189,7 @@ app.post('/api/ai/generate-site', async (c) => {
     const settings = await getPlatformSettings(c.env.DB);
     const maxAi = Number(settings.free_max_ai || 3);
     if (site.plan !== 'pro' && (site.ai_uses || 0) >= maxAi) {
-      return c.json({ error: `وصلت للحد المجاني (${maxAi} مرات AI). رقِّ إلى باقة Pro للاستخدام غير المحدود.` }, 403);
+      return c.json({ error: `وصلت للحد المجاني (${maxAi} مرات AI). رقِّ إلى باقة Pro.` }, 403);
     }
 
     const prompt = `أنت خبير تسويق. أنشئ محتوى لموقع بعنوان "${site.title}" في مجال "${site.category}". أعد JSON فقط بدون markdown:
@@ -172,8 +218,8 @@ app.post('/api/ai/generate-site', async (c) => {
         }
       }
     }
-    const updated = await c.env.DB.prepare('SELECT * FROM sites WHERE id = ?').bind(site.id).first<SiteRecord>();
-    return c.json({ site: updated });
+    await invalidateSiteCache(c.env, site.id);
+    return c.json({ site: await c.env.DB.prepare('SELECT * FROM sites WHERE id = ?').bind(site.id).first<SiteRecord>() });
   } catch (err: any) {
     return c.json({ error: 'خطأ AI: ' + (err?.message || 'فشل الاتصال') }, 500);
   }
@@ -190,7 +236,7 @@ app.post('/api/ai/translate-site', async (c) => {
     const settings = await getPlatformSettings(c.env.DB);
     const maxAi = Number(settings.free_max_ai || 3);
     if (site.plan !== 'pro' && (site.ai_uses || 0) >= maxAi) {
-      return c.json({ error: `وصلت للحد المجاني (${maxAi} مرات AI). رقِّ إلى باقة Pro للاستمرار.` }, 403);
+      return c.json({ error: `وصلت للحد المجاني (${maxAi} مرات AI).` }, 403);
     }
 
     const langName = targetLang === 'fr' ? 'الفرنسية' : 'العربية';
@@ -209,14 +255,13 @@ app.post('/api/ai/translate-site', async (c) => {
       .bind(parsed.hero_title || site.hero_title, parsed.hero_sub || site.hero_sub, parsed.about_text || site.about_text, JSON.stringify(th), site.id, user.sub)
       .run();
 
-    const updated = await c.env.DB.prepare('SELECT * FROM sites WHERE id = ?').bind(site.id).first<SiteRecord>();
-    return c.json({ site: updated });
+    await invalidateSiteCache(c.env, site.id);
+    return c.json({ site: await c.env.DB.prepare('SELECT * FROM sites WHERE id = ?').bind(site.id).first<SiteRecord>() });
   } catch (err: any) {
     return c.json({ error: 'خطأ الترجمة: ' + (err?.message || 'فشل الاتصال') }, 500);
   }
 });
 
-// Sites CRUD with Free Max Sites limit
 app.get('/api/sites', async (c) => {
   const user = c.get('user');
   const [{ results }, settings] = await Promise.all([
@@ -234,7 +279,7 @@ app.post('/api/sites', async (c) => {
   const settings = await getPlatformSettings(c.env.DB);
   const maxSites = Number(settings.free_max_sites || 2);
   if (!hasPro && userSites.length >= maxSites) {
-    return c.json({ error: `الحد الأقصى للباقة المجانية هو ${maxSites} موقعين فقط. رقِّ إلى Pro لإنشاء المزيد.` }, 403);
+    return c.json({ error: `الحد الأقصى للباقة المجانية هو ${maxSites} موقعين فقط.` }, 403);
   }
 
   const body = await c.req.json<{ subdomain?: string; title?: string; category?: string }>();
@@ -258,90 +303,76 @@ app.put('/api/sites/:id', async (c) => {
 
   const body = await c.req.json<Partial<SiteRecord>>();
   const isPro = existing.plan === 'pro';
-  const customDomain = isPro ? (body.custom_domain || '').trim().toLowerCase() : '';
-  const announcement = isPro ? (body.announcement || '') : '';
-
-  if (!isPro && body.custom_domain) {
-    return c.json({ error: 'ربط الدومين الخارجي متاح لباقة Pro فقط' }, 403);
-  }
+  if (!isPro && body.custom_domain) return c.json({ error: 'ربط الدومين الخارجي متاح لباقة Pro فقط' }, 403);
 
   await c.env.DB.prepare(
     'UPDATE sites SET title = ?, whatsapp = ?, logo_url = ?, announcement = ?, hero_title = ?, hero_sub = ?, about_text = ?, custom_domain = ?, theme_json = ?, sections_json = ?, social_json = ? WHERE id = ? AND owner_id = ?'
   )
     .bind(
-      body.title || '', body.whatsapp || '', body.logo_url || '', announcement,
-      body.hero_title || '', body.hero_sub || '', body.about_text || '', customDomain,
+      body.title || '', body.whatsapp || '', body.logo_url || '', isPro ? (body.announcement || '') : '',
+      body.hero_title || '', body.hero_sub || '', body.about_text || '', isPro ? (body.custom_domain || '').trim().toLowerCase() : '',
       body.theme_json || '{"color":"emerald","mode":"light","dir":"rtl"}',
       body.sections_json || '{"items":true,"about":true,"form":true}',
       body.social_json || '{}', siteId, user.sub
     )
     .run();
-  return c.json({ site: await c.env.DB.prepare('SELECT * FROM sites WHERE id = ?').bind(siteId).first<SiteRecord>() });
+  await invalidateSiteCache(c.env, siteId);
+  return c.json({ site: await c.env.DB.prepare('SELECT * FROM sites WHERE id = ? AND owner_id = ?').bind(siteId, user.sub).first<SiteRecord>() });
 });
 
-// Items CRUD with Free Max Items limit
 app.get('/api/sites/:id/items', async (c) => {
-  const user = c.get('user');
-  const siteId = c.req.param('id');
+  const user = c.get('user'), siteId = c.req.param('id');
   if (!(await c.env.DB.prepare('SELECT id FROM sites WHERE id = ? AND owner_id = ?').bind(siteId, user.sub).first())) return c.json({ error: 'Not found' }, 404);
   const { results } = await c.env.DB.prepare('SELECT * FROM site_items WHERE site_id = ? ORDER BY sort_order ASC, created_at DESC').bind(siteId).all<SiteItemRecord>();
   return c.json({ items: results });
 });
 
 app.post('/api/sites/:id/items', async (c) => {
-  const user = c.get('user');
-  const siteId = c.req.param('id');
+  const user = c.get('user'), siteId = c.req.param('id');
   const site = await c.env.DB.prepare('SELECT plan FROM sites WHERE id = ? AND owner_id = ?').bind(siteId, user.sub).first<{ plan: string }>();
   if (!site) return c.json({ error: 'Not found' }, 404);
-
   if (site.plan !== 'pro') {
     const settings = await getPlatformSettings(c.env.DB);
     const maxItems = Number(settings.free_max_items || 6);
     const cnt = await c.env.DB.prepare('SELECT COUNT(*) as c FROM site_items WHERE site_id = ?').bind(siteId).first<{ c: number }>();
-    if ((cnt?.c || 0) >= maxItems) {
-      return c.json({ error: `الحد المجاني هو ${maxItems} عناصر فقط. رقِّ إلى Pro لإضافة عناصر غير محدودة.` }, 403);
-    }
+    if ((cnt?.c || 0) >= maxItems) return c.json({ error: `الحد المجاني هو ${maxItems} عناصر فقط.` }, 403);
   }
-
   const body = await c.req.json<{ name?: string; price?: string; badge?: string; image_url?: string; description?: string }>();
   if (!body.name) return c.json({ error: 'Missing item name' }, 400);
   const itemId = crypto.randomUUID();
   await c.env.DB.prepare('INSERT INTO site_items (id, site_id, name, price, badge, image_url, description) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(itemId, siteId, body.name, body.price || '', body.badge || '', body.image_url || '', body.description || '')
-    .run();
+    .bind(itemId, siteId, body.name, body.price || '', body.badge || '', body.image_url || '', body.description || '').run();
+  await invalidateSiteCache(c.env, siteId);
   return c.json({ ok: true, id: itemId }, 201);
 });
 
 app.put('/api/sites/:id/items/:itemId', async (c) => {
-  const user = c.get('user');
-  const siteId = c.req.param('id'), itemId = c.req.param('itemId');
+  const user = c.get('user'), siteId = c.req.param('id'), itemId = c.req.param('itemId');
   if (!(await c.env.DB.prepare('SELECT id FROM sites WHERE id = ? AND owner_id = ?').bind(siteId, user.sub).first())) return c.json({ error: 'Not found' }, 404);
   const body = await c.req.json<{ name?: string; price?: string; badge?: string; image_url?: string; description?: string }>();
   await c.env.DB.prepare('UPDATE site_items SET name = ?, price = ?, badge = ?, image_url = ?, description = ? WHERE id = ? AND site_id = ?')
     .bind(body.name || '', body.price || '', body.badge || '', body.image_url || '', body.description || '', itemId, siteId).run();
+  await invalidateSiteCache(c.env, siteId);
   return c.json({ ok: true });
 });
 
 app.delete('/api/sites/:id/items/:itemId', async (c) => {
-  const user = c.get('user');
-  const siteId = c.req.param('id'), itemId = c.req.param('itemId');
+  const user = c.get('user'), siteId = c.req.param('id'), itemId = c.req.param('itemId');
   if (!(await c.env.DB.prepare('SELECT id FROM sites WHERE id = ? AND owner_id = ?').bind(siteId, user.sub).first())) return c.json({ error: 'Not found' }, 404);
   await c.env.DB.prepare('DELETE FROM site_items WHERE id = ? AND site_id = ?').bind(itemId, siteId).run();
+  await invalidateSiteCache(c.env, siteId);
   return c.json({ ok: true });
 });
 
-// Leads
 app.get('/api/sites/:id/leads', async (c) => {
-  const user = c.get('user');
-  const siteId = c.req.param('id');
+  const user = c.get('user'), siteId = c.req.param('id');
   if (!(await c.env.DB.prepare('SELECT id FROM sites WHERE id = ? AND owner_id = ?').bind(siteId, user.sub).first())) return c.json({ error: 'Not found' }, 404);
   const { results } = await c.env.DB.prepare('SELECT * FROM site_leads WHERE site_id = ? ORDER BY created_at DESC LIMIT 100').bind(siteId).all();
   return c.json({ leads: results });
 });
 
 app.patch('/api/sites/:id/leads/:leadId', async (c) => {
-  const user = c.get('user');
-  const siteId = c.req.param('id'), leadId = c.req.param('leadId');
+  const user = c.get('user'), siteId = c.req.param('id'), leadId = c.req.param('leadId');
   if (!(await c.env.DB.prepare('SELECT id FROM sites WHERE id = ? AND owner_id = ?').bind(siteId, user.sub).first())) return c.json({ error: 'Not found' }, 404);
   const { status } = await c.req.json<{ status?: string }>();
   await c.env.DB.prepare('UPDATE site_leads SET status = ? WHERE id = ? AND site_id = ?').bind(status || 'جديد', leadId, siteId).run();
@@ -369,20 +400,9 @@ app.get('/api/admin/overview', async (c) => {
     c.env.DB.prepare('SELECT r.*, s.title as site_title, s.subdomain, u.email as user_email FROM upgrade_requests r JOIN sites s ON r.site_id = s.id JOIN users u ON r.user_id = u.id ORDER BY r.created_at DESC LIMIT 100').all(),
     getPlatformSettings(c.env.DB),
   ]);
-
   return c.json({
-    stats: {
-      users: usersCnt?.cnt || 0,
-      sites: sitesCnt?.cnt || 0,
-      leads: leadsCnt?.cnt || 0,
-      proSites: proCnt?.cnt || 0,
-      totalViews: viewsSum?.cnt || 0,
-      pendingUpgrades: pendingCnt?.cnt || 0,
-    },
-    sites: sitesRes.results,
-    users: usersRes.results,
-    upgrades: upgradesRes.results,
-    settings,
+    stats: { users: usersCnt?.cnt || 0, sites: sitesCnt?.cnt || 0, leads: leadsCnt?.cnt || 0, proSites: proCnt?.cnt || 0, totalViews: viewsSum?.cnt || 0, pendingUpgrades: pendingCnt?.cnt || 0 },
+    sites: sitesRes.results, users: usersRes.results, upgrades: upgradesRes.results, settings,
   });
 });
 
@@ -391,11 +411,14 @@ app.patch('/api/admin/sites/:id', async (c) => {
   const body = await c.req.json<{ plan?: string; is_active?: number }>();
   if (body.plan) await c.env.DB.prepare('UPDATE sites SET plan = ? WHERE id = ?').bind(body.plan, siteId).run();
   if (typeof body.is_active === 'number') await c.env.DB.prepare('UPDATE sites SET is_active = ? WHERE id = ?').bind(body.is_active, siteId).run();
+  await invalidateSiteCache(c.env, siteId);
   return c.json({ ok: true });
 });
 
 app.delete('/api/admin/sites/:id', async (c) => {
-  await c.env.DB.prepare('DELETE FROM sites WHERE id = ?').bind(c.req.param('id')).run();
+  const siteId = c.req.param('id');
+  await invalidateSiteCache(c.env, siteId);
+  await c.env.DB.prepare('DELETE FROM sites WHERE id = ?').bind(siteId).run();
   return c.json({ ok: true });
 });
 
@@ -407,6 +430,7 @@ app.patch('/api/admin/upgrades/:id', async (c) => {
   await c.env.DB.prepare('UPDATE upgrade_requests SET status = ? WHERE id = ?').bind(status || 'approved', id).run();
   if (status === 'approved') {
     await c.env.DB.prepare("UPDATE sites SET plan = 'pro' WHERE id = ?").bind(reqRow.site_id).run();
+    await invalidateSiteCache(c.env, reqRow.site_id);
   }
   return c.json({ ok: true });
 });
@@ -426,8 +450,7 @@ app.put('/api/admin/settings', async (c) => {
   const body = await c.req.json<Record<string, string>>();
   for (const [k, v] of Object.entries(body)) {
     await c.env.DB.prepare('INSERT INTO platform_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
-      .bind(k, String(v ?? ''))
-      .run();
+      .bind(k, String(v ?? '')).run();
   }
   return c.json({ ok: true });
 });
@@ -438,10 +461,24 @@ app.get('/admin', (c) => {
   return c.html(renderAdminHtml(rootDomain));
 });
 
+// Tenant Router with Workers KV Edge Cache
 app.get('*', async (c) => {
   const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
   const resolved = resolveHost(c.req.header('host'), rootDomain);
   if (resolved.isPlatform) return c.html(renderLandingAndDashboardHtml(rootDomain));
+
+  const cacheKey = `site_html:${resolved.host}`;
+  if (c.env.CACHE) {
+    const cachedHtml = await c.env.CACHE.get(cacheKey);
+    if (cachedHtml) {
+      c.executionCtx.waitUntil(
+        c.env.DB.prepare('UPDATE sites SET views_count = views_count + 1 WHERE subdomain = ? OR custom_domain = ?')
+          .bind(resolved.subdomain || '', resolved.customDomain || '')
+          .run()
+      );
+      return c.html(cachedHtml, 200, { 'X-Cache': 'HIT' });
+    }
+  }
 
   const site = await findSiteByHost(c.env.DB, c.req.header('host'), rootDomain);
   if (!site) {
@@ -453,7 +490,13 @@ app.get('*', async (c) => {
 
   c.executionCtx.waitUntil(c.env.DB.prepare('UPDATE sites SET views_count = views_count + 1 WHERE id = ?').bind(site.id).run());
   const { results: items } = await c.env.DB.prepare('SELECT id, name, price, badge, description, image_url FROM site_items WHERE site_id = ? ORDER BY sort_order ASC, created_at DESC').bind(site.id).all<SiteItemRecord>();
-  return c.html(renderTenantSiteHtml(site, items, rootDomain));
+  const html = renderTenantSiteHtml(site, items, rootDomain);
+
+  if (c.env.CACHE) {
+    c.executionCtx.waitUntil(c.env.CACHE.put(cacheKey, html, { expirationTtl: 3600 }));
+  }
+
+  return c.html(html, 200, { 'X-Cache': 'MISS' });
 });
 
 export default app;

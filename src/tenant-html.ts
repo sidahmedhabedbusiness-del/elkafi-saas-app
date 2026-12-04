@@ -45,7 +45,7 @@ function esc(val: unknown): string {
 
 function safeMediaUrl(val: unknown): string {
   const s = String(val ?? '').trim();
-  if (s.startsWith('https://') || s.startsWith('http://') || s.startsWith('data:image/')) {
+  if (s.startsWith('https://') || s.startsWith('http://') || s.startsWith('/media/') || s.startsWith('data:image/')) {
     return esc(s);
   }
   return '';
