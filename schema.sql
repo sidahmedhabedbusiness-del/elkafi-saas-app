@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS sites (
   id TEXT PRIMARY KEY,
   owner_id TEXT NOT NULL,
   subdomain TEXT NOT NULL UNIQUE,
+  custom_domain TEXT NOT NULL DEFAULT '',
   title TEXT NOT NULL,
   category TEXT NOT NULL DEFAULT 'store',
   whatsapp TEXT NOT NULL DEFAULT '',
@@ -21,6 +22,7 @@ CREATE TABLE IF NOT EXISTS sites (
   sections_json TEXT NOT NULL DEFAULT '{"items":true,"about":true,"form":true}',
   social_json TEXT NOT NULL DEFAULT '{}',
   plan TEXT NOT NULL DEFAULT 'free',
+  views_count INTEGER NOT NULL DEFAULT 0,
   is_active INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
@@ -28,6 +30,7 @@ CREATE TABLE IF NOT EXISTS sites (
 
 CREATE INDEX IF NOT EXISTS idx_sites_owner ON sites(owner_id);
 CREATE INDEX IF NOT EXISTS idx_sites_subdomain ON sites(subdomain);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sites_custom_domain ON sites(custom_domain) WHERE custom_domain != '';
 
 CREATE TABLE IF NOT EXISTS site_items (
   id TEXT PRIMARY KEY,
