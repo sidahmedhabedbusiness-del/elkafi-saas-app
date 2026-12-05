@@ -22,6 +22,6 @@ bucket_name = "elkafi-media"
 
 [[kv_namespaces]]
 binding = "CACHE"
-id = "fdab90d0cf4c4fe9afa3307bdaec9598"
+id = "fdab90d0ef4c4fe9afa3307bdaec9598"
 
 # ملاحظة: أضف TELEGRAM_BOT_TOKEN في Settings -> Variables and Secrets داخل Cloudflare
