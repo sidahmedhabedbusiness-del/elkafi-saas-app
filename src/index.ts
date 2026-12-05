@@ -86,15 +86,20 @@ function extractAiText(aiRes: any): string {
 }
 
 
-async function sendTelegramMessage(botToken: string | undefined, chatId: string | undefined, text: string) {
-  if (!botToken || !chatId) return;
+async function sendTelegramMessage(botToken: string | undefined, chatId: string | undefined, text: string): Promise<{ ok: boolean; error?: string }> {
+  if (!botToken || !chatId) return { ok: false, error: 'Missing token or chat_id' };
   try {
-    await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+    const res = await fetch(`https://api.telegram.org/bot${botToken.trim()}/sendMessage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: chatId.trim(), text }),
     });
-  } catch {}
+    const data: any = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) return { ok: false, error: data.description || `HTTP ${res.status}` };
+    return { ok: true };
+  } catch (e: any) {
+    return { ok: false, error: e?.message || 'Network error' };
+  }
 }
 
 app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v5', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
@@ -297,11 +302,14 @@ app.get('/api/sites', async (c) => {
 
 app.post('/api/sites', async (c) => {
   const user = c.get('user');
-  const { results: userSites } = await c.env.DB.prepare('SELECT plan FROM sites WHERE owner_id = ?').bind(user.sub).all<{ plan: string }>();
-  const hasPro = userSites.some((s) => s.plan === 'pro');
-  const settings = await getPlatformSettings(c.env.DB);
+  const [userRow, sitesRes, settings] = await Promise.all([
+    c.env.DB.prepare('SELECT plan FROM users WHERE id = ?').bind(user.sub).first<{ plan: string }>(),
+    c.env.DB.prepare('SELECT plan FROM sites WHERE owner_id = ?').bind(user.sub).all<{ plan: string }>(),
+    getPlatformSettings(c.env.DB),
+  ]);
+  const hasPro = userRow?.plan === 'pro' || sitesRes.results.some((s) => s.plan === 'pro');
   const maxSites = Number(settings.free_max_sites || 2);
-  if (!hasPro && userSites.length >= maxSites) {
+  if (!hasPro && sitesRes.results.length >= maxSites) {
     return c.json({ error: `الحد الأقصى للباقة المجانية هو ${maxSites} موقعين فقط.` }, 403);
   }
 
@@ -312,8 +320,8 @@ app.post('/api/sites', async (c) => {
 
   const id = crypto.randomUUID();
   const title = (body.title || sub).trim().slice(0, 80);
-  await c.env.DB.prepare('INSERT INTO sites (id, owner_id, subdomain, title, category, hero_title, hero_sub) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, user.sub, sub, title, body.category || 'store', `مرحباً بكم في ${title}`, 'نقدم لكم أفضل الخدمات والمنتجات بجودة عالية.')
+  await c.env.DB.prepare('INSERT INTO sites (id, owner_id, subdomain, title, category, hero_title, hero_sub, plan) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, user.sub, sub, title, body.category || 'store', `مرحباً بكم في ${title}`, 'نقدم لكم أفضل الخدمات والمنتجات بجودة عالية.', hasPro ? 'pro' : 'free')
     .run();
   return c.json({ site: await c.env.DB.prepare('SELECT * FROM sites WHERE id = ?').bind(id).first<SiteRecord>() }, 201);
 });
@@ -349,7 +357,8 @@ app.post('/api/sites/:id/test-telegram', async (c) => {
   const user = c.get('user'), siteId = c.req.param('id');
   const site = await c.env.DB.prepare('SELECT title, telegram_chat_id FROM sites WHERE id = ? AND owner_id = ?').bind(siteId, user.sub).first<{ title: string; telegram_chat_id?: string }>();
   if (!site?.telegram_chat_id) return c.json({ error: 'أدخل معرّف تيليجرام (Chat ID) أولاً' }, 400);
-  await sendTelegramMessage(c.env.TELEGRAM_BOT_TOKEN, site.telegram_chat_id, `✅ تم ربط إشعارات موقع (${site.title}) ببوت تيليجرام بنجاح!`);
+  const tgRes = await sendTelegramMessage(c.env.TELEGRAM_BOT_TOKEN, site.telegram_chat_id, `✅ تم ربط إشعارات موقع (${site.title}) ببوت تيليجرام بنجاح!`);
+  if (!tgRes.ok) return c.json({ error: 'فشل تيليجرام: ' + tgRes.error }, 400);
   return c.json({ ok: true });
 });
 
@@ -429,7 +438,7 @@ app.get('/api/admin/overview', async (c) => {
     c.env.DB.prepare('SELECT COALESCE(SUM(views_count), 0) as cnt FROM sites').first<{ cnt: number }>(),
     c.env.DB.prepare("SELECT COUNT(*) as cnt FROM upgrade_requests WHERE status = 'pending'").first<{ cnt: number }>(),
     c.env.DB.prepare('SELECT s.id, s.subdomain, s.title, s.plan, s.views_count, s.is_active, u.email as owner_email FROM sites s JOIN users u ON s.owner_id = u.id ORDER BY s.created_at DESC LIMIT 200').all(),
-    c.env.DB.prepare('SELECT u.id, u.name, u.email, u.is_banned, (SELECT COUNT(*) FROM sites s WHERE s.owner_id = u.id) as site_count FROM users u ORDER BY u.created_at DESC LIMIT 200').all(),
+    c.env.DB.prepare('SELECT u.id, u.name, u.email, u.plan, u.is_banned, (SELECT COUNT(*) FROM sites s WHERE s.owner_id = u.id) as site_count FROM users u ORDER BY u.created_at DESC LIMIT 200').all(),
     c.env.DB.prepare('SELECT r.*, s.title as site_title, s.subdomain, u.email as user_email FROM upgrade_requests r JOIN sites s ON r.site_id = s.id JOIN users u ON r.user_id = u.id ORDER BY r.created_at DESC LIMIT 100').all(),
     getPlatformSettings(c.env.DB),
     c.env.DB.prepare('SELECT id, slug, title, created_at FROM blog_posts ORDER BY created_at DESC LIMIT 100').all(),
@@ -443,7 +452,13 @@ app.get('/api/admin/overview', async (c) => {
 app.patch('/api/admin/sites/:id', async (c) => {
   const siteId = c.req.param('id');
   const body = await c.req.json<{ plan?: string; is_active?: number }>();
-  if (body.plan) await c.env.DB.prepare('UPDATE sites SET plan = ? WHERE id = ?').bind(body.plan, siteId).run();
+  if (body.plan) {
+    const ownerRow = await c.env.DB.prepare('SELECT owner_id FROM sites WHERE id = ?').bind(siteId).first<{ owner_id: string }>();
+    if (ownerRow) {
+      await c.env.DB.prepare('UPDATE users SET plan = ? WHERE id = ?').bind(body.plan, ownerRow.owner_id).run();
+      await c.env.DB.prepare('UPDATE sites SET plan = ? WHERE owner_id = ?').bind(body.plan, ownerRow.owner_id).run();
+    }
+  }
   if (typeof body.is_active === 'number') await c.env.DB.prepare('UPDATE sites SET is_active = ? WHERE id = ?').bind(body.is_active, siteId).run();
   await invalidateSiteCache(c.env, siteId);
   return c.json({ ok: true });
@@ -463,7 +478,11 @@ app.patch('/api/admin/upgrades/:id', async (c) => {
   if (!reqRow) return c.json({ error: 'Not found' }, 404);
   await c.env.DB.prepare('UPDATE upgrade_requests SET status = ? WHERE id = ?').bind(status || 'approved', id).run();
   if (status === 'approved') {
-    await c.env.DB.prepare("UPDATE sites SET plan = 'pro' WHERE id = ?").bind(reqRow.site_id).run();
+    const ownerRow = await c.env.DB.prepare('SELECT owner_id FROM sites WHERE id = ?').bind(reqRow.site_id).first<{ owner_id: string }>();
+    if (ownerRow) {
+      await c.env.DB.prepare("UPDATE users SET plan = 'pro' WHERE id = ?").bind(ownerRow.owner_id).run();
+      await c.env.DB.prepare("UPDATE sites SET plan = 'pro' WHERE owner_id = ?").bind(ownerRow.owner_id).run();
+    }
     await invalidateSiteCache(c.env, reqRow.site_id);
   }
   return c.json({ ok: true });
@@ -476,7 +495,11 @@ app.patch('/api/admin/users/:id', async (c) => {
 });
 
 app.post('/api/admin/users/:id/upgrade-all', async (c) => {
-  await c.env.DB.prepare("UPDATE sites SET plan = 'pro' WHERE owner_id = ?").bind(c.req.param('id')).run();
+  const body = await c.req.json<{ plan?: string }>().catch(() => ({}));
+  const plan = body.plan === 'free' ? 'free' : 'pro';
+  const uid = c.req.param('id');
+  await c.env.DB.prepare('UPDATE users SET plan = ? WHERE id = ?').bind(plan, uid).run();
+  await c.env.DB.prepare('UPDATE sites SET plan = ? WHERE owner_id = ?').bind(plan, uid).run();
   return c.json({ ok: true });
 });
 

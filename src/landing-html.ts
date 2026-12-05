@@ -174,7 +174,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
             </div>
             <div class="sm:col-span-2">
               <label class="block text-xs font-semibold mb-1">رابط فيديو يوتيوب (لصناع المحتوى / التعريف)</label>
-              <input id="ed-video" type="url" dir="ltr" placeholder="https://youtube.com/watch?v=..." class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+              <input id="ed-video" type="text" dir="ltr" placeholder="https://youtube.com/watch?v=..." class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
             </div>
             <div class="sm:col-span-2 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
               <div class="flex items-center justify-between"><span class="text-xs font-bold">روابط صانع المحتوى (Link-in-Bio)</span><button type="button" id="btn-add-link" class="text-xs font-bold text-emerald-700">+ إضافة رابط</button></div>
@@ -205,10 +205,15 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
             <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200"><span class="text-sm">قسم نبذة عنّا</span><input id="sec-about" type="checkbox" class="w-4 h-4 accent-emerald-700" /></label>
             <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200"><span class="text-sm">نموذج الطلب والحجز</span><input id="sec-form" type="checkbox" class="w-4 h-4 accent-emerald-700" /></label>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-200/60">
-            <input id="soc-fb" type="url" dir="ltr" placeholder="رابط Facebook" class="inp px-3 py-2 text-xs border border-slate-300 rounded-xl" />
-            <input id="soc-ig" type="url" dir="ltr" placeholder="رابط Instagram" class="inp px-3 py-2 text-xs border border-slate-300 rounded-xl" />
-            <input id="soc-map" type="url" dir="ltr" placeholder="رابط خرائط جوجل" class="inp px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+          <div class="space-y-2 pt-2 border-t border-slate-200/60">
+            <div class="text-xs font-bold">روابط التواصل الاجتماعي والخريطة</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <input id="soc-tt" type="text" dir="ltr" placeholder="TikTok (tiktok.com/@...)" class="inp px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+              <input id="soc-ig" type="text" dir="ltr" placeholder="Instagram (instagram.com/...)" class="inp px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+              <input id="soc-fb" type="text" dir="ltr" placeholder="Facebook (fb.com/...)" class="inp px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+              <input id="soc-yt" type="text" dir="ltr" placeholder="YouTube (youtube.com/@...)" class="inp px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+              <input id="soc-map" type="text" dir="ltr" placeholder="رابط خرائط جوجل" class="inp sm:col-span-2 px-3 py-2 text-xs border border-slate-300 rounded-xl" />
+            </div>
           </div>
           <button id="btn-save-design" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm">حفظ التصميم</button>
         </div>
@@ -416,7 +421,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
       wrap.innerHTML = creatorLinks.map((l, idx) =>
         '<div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">' +
           '<input type="text" value="' + (l.label || '').replace(/"/g, '&quot;') + '" oninput="creatorLinks[' + idx + '].label=this.value" placeholder="عنوان الزر (مثلاً: حسابي في تيك توك)" class="inp sm:col-span-5 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg" />' +
-          '<input type="url" dir="ltr" value="' + (l.url || '').replace(/"/g, '&quot;') + '" oninput="creatorLinks[' + idx + '].url=this.value" placeholder="https://..." class="inp sm:col-span-6 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg" />' +
+          '<input type="text" dir="ltr" value="' + (l.url || '').replace(/"/g, '&quot;') + '" oninput="creatorLinks[' + idx + '].url=this.value" placeholder="https://..." class="inp sm:col-span-6 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg" />' +
           '<button type="button" onclick="creatorLinks.splice(' + idx + ',1);renderCreatorLinks()" class="text-rose-600 text-xs font-bold">حذف</button>' +
         '</div>'
       ).join('') || '<div class="text-[11px] muted text-slate-400">لا توجد روابط مضافة بعد</div>';
@@ -539,6 +544,8 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
       document.getElementById('sec-form').checked = sec.form !== false;
 
       const soc = JSON.parse(site.social_json || '{}');
+      document.getElementById('soc-tt').value = soc.tiktok || '';
+      document.getElementById('soc-yt').value = soc.youtube || '';
       document.getElementById('soc-fb').value = soc.facebook || '';
       document.getElementById('soc-ig').value = soc.instagram || '';
       document.getElementById('soc-map').value = soc.maps || '';
@@ -612,7 +619,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
             custom_domain: document.getElementById('ed-custom-domain').value.trim().toLowerCase(),
             theme_json: JSON.stringify({ color: selectedColor, mode: document.getElementById('ed-mode').value, dir: document.getElementById('ed-dir').value }),
             sections_json: JSON.stringify({ items: document.getElementById('sec-items').checked, about: document.getElementById('sec-about').checked, form: document.getElementById('sec-form').checked }),
-            social_json: JSON.stringify({ facebook: document.getElementById('soc-fb').value.trim(), instagram: document.getElementById('soc-ig').value.trim(), maps: document.getElementById('soc-map').value.trim() })
+            social_json: JSON.stringify({ tiktok: document.getElementById('soc-tt').value.trim(), youtube: document.getElementById('soc-yt').value.trim(), facebook: document.getElementById('soc-fb').value.trim(), instagram: document.getElementById('soc-ig').value.trim(), maps: document.getElementById('soc-map').value.trim() })
           })
         });
         sites = sites.map(s => s.id === currentSiteId ? updated.site : s);

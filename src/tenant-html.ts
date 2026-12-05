@@ -63,7 +63,7 @@ function extractYoutubeId(url: string | undefined): string {
 export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], rootDomain: string): string {
   let theme = { color: 'emerald', mode: 'light', dir: 'rtl' };
   let sections = { items: true, about: true, form: true };
-  let social: { facebook?: string; instagram?: string; maps?: string } = {};
+  let social: { tiktok?: string; instagram?: string; facebook?: string; youtube?: string; maps?: string } = {};
   let creatorLinks: Array<{ label: string; url: string }> = [];
   try { theme = { ...theme, ...JSON.parse(site.theme_json || '{}') }; } catch {}
   try { sections = { ...sections, ...JSON.parse(site.sections_json || '{}') }; } catch {}
@@ -116,11 +116,18 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
     ? { about: 'À propos', namePh: 'Nom complet', phonePh: 'Téléphone / WhatsApp', msgPh: 'Détails ou adresse...', sendBtn: 'Envoyer', sentWa: 'Envoyer via WhatsApp', sentOk: 'Votre demande a été envoyée avec succès.', powered: 'Propulsé par Al-Kafi', cartTitle: 'Panier', payMethod: 'Mode de paiement' }
     : { about: 'نبذة عنّا', namePh: 'الاسم الكامل', phonePh: 'رقم الهاتف / واتساب', msgPh: 'العنوان أو تفاصيل الطلب...', sendBtn: 'تأكيد وإرسال الطلب', sentWa: 'إرسال السلة عبر واتساب 📲', sentOk: 'تم إرسال طلبك بنجاح، سنتواصل معك قريباً.', powered: 'مصنوع عبر منصة الكافي', cartTitle: 'سلة الطلبات', payMethod: 'طريقة الدفع المفضلة' };
 
+  const normSocial = (u?: string) => {
+    const v = String(u || '').trim();
+    if (!v) return '';
+    return safeMediaUrl(v.startsWith('http://') || v.startsWith('https://') ? v : 'https://' + v);
+  };
   const socialLinks = [
-    safeMediaUrl(social.facebook) ? `<a href="${safeMediaUrl(social.facebook)}" target="_blank" rel="noopener noreferrer" class="hover:underline">Facebook</a>` : '',
-    safeMediaUrl(social.instagram) ? `<a href="${safeMediaUrl(social.instagram)}" target="_blank" rel="noopener noreferrer" class="hover:underline">Instagram</a>` : '',
-    safeMediaUrl(social.maps) ? `<a href="${safeMediaUrl(social.maps)}" target="_blank" rel="noopener noreferrer" class="hover:underline">الموقع على الخريطة</a>` : '',
-  ].filter(Boolean).join(' • ');
+    normSocial(social.tiktok) ? `<a href="${normSocial(social.tiktok)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg border ${borderCol} hover:underline">TikTok</a>` : '',
+    normSocial(social.instagram) ? `<a href="${normSocial(social.instagram)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg border ${borderCol} hover:underline">Instagram</a>` : '',
+    normSocial(social.facebook) ? `<a href="${normSocial(social.facebook)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg border ${borderCol} hover:underline">Facebook</a>` : '',
+    normSocial(social.youtube) ? `<a href="${normSocial(social.youtube)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg border ${borderCol} hover:underline">YouTube</a>` : '',
+    normSocial(social.maps) ? `<a href="${normSocial(social.maps)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg border ${borderCol} hover:underline">الخريطة</a>` : '',
+  ].filter(Boolean).join(' ');
 
   const linksHtml = isCreator && Array.isArray(creatorLinks) && creatorLinks.length > 0
     ? `<section class="max-w-xl w-full mx-auto space-y-3">

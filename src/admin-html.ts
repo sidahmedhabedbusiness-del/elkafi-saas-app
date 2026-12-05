@@ -178,7 +178,7 @@ export function renderAdminHtml(rootDomain: string): string {
     window.deleteSite = async (id) => { await api('/api/admin/sites/' + id, { method: 'DELETE' }); toast('تم الحذف'); loadAdmin(); };
     window.handleUpgrade = async (id, status) => { await api('/api/admin/upgrades/' + id, { method: 'PATCH', body: JSON.stringify({ status }) }); toast('تمت المعالجة'); loadAdmin(); };
     window.banUser = async (id, is_banned) => { await api('/api/admin/users/' + id, { method: 'PATCH', body: JSON.stringify({ is_banned }) }); toast('تم التحديث'); loadAdmin(); };
-    window.upgradeUserSites = async (id) => { await api('/api/admin/users/' + id + '/upgrade-all', { method: 'POST' }); toast('تمت الترقية'); loadAdmin(); };
+    window.upgradeUserSites = async (id, plan) => { await api('/api/admin/users/' + id + '/upgrade-all', { method: 'POST', body: JSON.stringify({ plan }) }); toast('تم تحديث باقة المستخدم وكل مواقعه'); loadAdmin(); };
     window.deletePost = async (id) => { await api('/api/admin/blog/' + id, { method: 'DELETE' }); toast('تم حذف المقال'); loadAdmin(); };
 
     document.getElementById('btn-ai-blog').onclick = async () => {
