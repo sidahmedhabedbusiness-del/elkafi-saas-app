@@ -13,6 +13,8 @@ type Env = {
   CACHE?: KVNamespace;
   ROOT_DOMAIN: string;
   ADMIN_EMAIL?: string;
+  ADMIN_TELEGRAM_ID?: string;
+  TELEGRAM_BOT_TOKEN?: string;
   JWT_SECRET: string;
 };
 
@@ -83,6 +85,18 @@ function extractAiText(aiRes: any): string {
   return aiRes?.choices?.[0]?.message?.content || '';
 }
 
+
+async function sendTelegramMessage(botToken: string | undefined, chatId: string | undefined, text: string) {
+  if (!botToken || !chatId) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId.trim(), text }),
+    });
+  } catch {}
+}
+
 app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v5', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
 
 // Serve R2 Media files with long-lived edge cache
@@ -107,6 +121,10 @@ app.post('/api/public/lead', async (c) => {
   await c.env.DB.prepare('INSERT INTO site_leads (id, site_id, customer_name, customer_phone, message) VALUES (?, ?, ?, ?, ?)')
     .bind(crypto.randomUUID(), site.id, body.customer_name.slice(0, 120), body.customer_phone.slice(0, 40), body.message.slice(0, 1500))
     .run();
+  if (site.telegram_chat_id && c.env.TELEGRAM_BOT_TOKEN) {
+    const msg = `📩 طلب جديد على ${site.title} (${site.subdomain})\n👤 الاسم: ${body.customer_name}\n📱 الهاتف: ${body.customer_phone}\n📝 التفاصيل: ${body.message}`;
+    c.executionCtx.waitUntil(sendTelegramMessage(c.env.TELEGRAM_BOT_TOKEN, site.telegram_chat_id, msg));
+  }
   return c.json({ ok: true });
 });
 
@@ -177,6 +195,9 @@ app.post('/api/upgrades', async (c) => {
   await c.env.DB.prepare('INSERT INTO upgrade_requests (id, user_id, site_id, phone, payment_method, transaction_ref) VALUES (?, ?, ?, ?, ?, ?)')
     .bind(crypto.randomUUID(), user.sub, body.site_id, body.phone, body.payment_method || 'بنكيلي', body.transaction_ref)
     .run();
+  if (c.env.ADMIN_TELEGRAM_ID && c.env.TELEGRAM_BOT_TOKEN) {
+    c.executionCtx.waitUntil(sendTelegramMessage(c.env.TELEGRAM_BOT_TOKEN, c.env.ADMIN_TELEGRAM_ID, `⭐ طلب ترقية Pro جديد!\n📱 الهاتف: ${body.phone}\n💳 الوسيلة: ${body.payment_method}\n🔢 المرجع: ${body.transaction_ref}`));
+  }
   return c.json({ ok: true });
 });
 
@@ -308,10 +329,10 @@ app.put('/api/sites/:id', async (c) => {
   if (!isPro && body.custom_domain) return c.json({ error: 'ربط الدومين الخارجي متاح لباقة Pro فقط' }, 403);
 
   await c.env.DB.prepare(
-    'UPDATE sites SET title = ?, whatsapp = ?, logo_url = ?, announcement = ?, hero_title = ?, hero_sub = ?, about_text = ?, custom_domain = ?, theme_json = ?, sections_json = ?, social_json = ? WHERE id = ? AND owner_id = ?'
+    'UPDATE sites SET title = ?, category = ?, whatsapp = ?, telegram_chat_id = ?, logo_url = ?, video_url = ?, links_json = ?, announcement = ?, hero_title = ?, hero_sub = ?, about_text = ?, custom_domain = ?, theme_json = ?, sections_json = ?, social_json = ? WHERE id = ? AND owner_id = ?'
   )
     .bind(
-      body.title || '', body.whatsapp || '', body.logo_url || '', isPro ? (body.announcement || '') : '',
+      body.title || '', body.category || 'store', body.whatsapp || '', body.telegram_chat_id || '', body.logo_url || '', body.video_url || '', body.links_json || '[]', isPro ? (body.announcement || '') : '',
       body.hero_title || '', body.hero_sub || '', body.about_text || '', isPro ? (body.custom_domain || '').trim().toLowerCase() : '',
       body.theme_json || '{"color":"emerald","mode":"light","dir":"rtl"}',
       body.sections_json || '{"items":true,"about":true,"form":true}',
@@ -320,6 +341,16 @@ app.put('/api/sites/:id', async (c) => {
     .run();
   await invalidateSiteCache(c.env, siteId);
   return c.json({ site: await c.env.DB.prepare('SELECT * FROM sites WHERE id = ? AND owner_id = ?').bind(siteId, user.sub).first<SiteRecord>() });
+});
+
+
+app.post('/api/sites/:id/test-telegram', async (c) => {
+  if (!c.env.TELEGRAM_BOT_TOKEN) return c.json({ error: 'لم يتم إضافة TELEGRAM_BOT_TOKEN في Cloudflare Secrets بعد' }, 503);
+  const user = c.get('user'), siteId = c.req.param('id');
+  const site = await c.env.DB.prepare('SELECT title, telegram_chat_id FROM sites WHERE id = ? AND owner_id = ?').bind(siteId, user.sub).first<{ title: string; telegram_chat_id?: string }>();
+  if (!site?.telegram_chat_id) return c.json({ error: 'أدخل معرّف تيليجرام (Chat ID) أولاً' }, 400);
+  await sendTelegramMessage(c.env.TELEGRAM_BOT_TOKEN, site.telegram_chat_id, `✅ تم ربط إشعارات موقع (${site.title}) ببوت تيليجرام بنجاح!`);
+  return c.json({ ok: true });
 });
 
 app.get('/api/sites/:id/items', async (c) => {

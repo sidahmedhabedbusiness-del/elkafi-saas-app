@@ -5,7 +5,10 @@ export interface SiteRecord {
   title: string;
   category: string;
   whatsapp: string;
+  telegram_chat_id?: string;
   logo_url: string;
+  video_url?: string;
+  links_json?: string;
   announcement?: string;
   hero_title: string;
   hero_sub: string;
@@ -51,13 +54,21 @@ function safeMediaUrl(val: unknown): string {
   return '';
 }
 
+function extractYoutubeId(url: string | undefined): string {
+  if (!url) return '';
+  const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
+  return m ? m[1] : '';
+}
+
 export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], rootDomain: string): string {
   let theme = { color: 'emerald', mode: 'light', dir: 'rtl' };
   let sections = { items: true, about: true, form: true };
   let social: { facebook?: string; instagram?: string; maps?: string } = {};
+  let creatorLinks: Array<{ label: string; url: string }> = [];
   try { theme = { ...theme, ...JSON.parse(site.theme_json || '{}') }; } catch {}
   try { sections = { ...sections, ...JSON.parse(site.sections_json || '{}') }; } catch {}
   try { social = { ...social, ...JSON.parse(site.social_json || '{}') }; } catch {}
+  try { creatorLinks = JSON.parse(site.links_json || '[]'); } catch {}
 
   const isPro = site.plan === 'pro';
   const colorKey = isPro ? theme.color : (theme.color === 'slate' ? 'slate' : 'emerald');
@@ -65,6 +76,9 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
   const isDark = theme.mode === 'dark';
   const isLtr = theme.dir === 'ltr';
   const lang = isLtr ? 'fr' : 'ar';
+  const isCreator = site.category === 'creator';
+  const isRestaurant = site.category === 'restaurant';
+  const isPortfolio = site.category === 'portfolio';
   const hasCart = isPro && site.category === 'store';
 
   const bgMain = isDark ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900';
@@ -77,50 +91,100 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
   const waClean = (site.whatsapp || '').replace(/[^0-9]/g, '');
   const logoSrc = safeMediaUrl(site.logo_url);
   const ogImg = logoSrc.startsWith('http') ? logoSrc : '';
+  const ytId = extractYoutubeId(site.video_url);
+  const canonicalUrl = `https://${site.custom_domain && isPro ? site.custom_domain : `${site.subdomain}.${rootDomain}`}/`;
 
   const catTitlesAr: Record<string, { badge: string; items: string; cta: string; form: string }> = {
     store: { badge: 'متجر إلكتروني', items: 'المنتجات المتوفرة', cta: hasCart ? 'أضف للسلة' : 'اطلب عبر واتساب', form: 'إتمام الطلب أو الاستفسار' },
+    creator: { badge: 'صانع محتوى', items: 'باقات الإعلان والمنتجات الرقمية', cta: 'طلب الباقة', form: 'تواصل للإعلانات والتعاون' },
+    restaurant: { badge: 'مطعم ومأكولات', items: 'قائمة الطعام (Menu)', cta: 'اطلب الآن', form: 'طلب توصيل أو حجز طاولة' },
+    portfolio: { badge: 'معرض أعمال', items: 'أحدث المشاريع والأعمال', cta: 'اطلب خدمة مشابهة', form: 'اطلب مشروعك الآن' },
     clinic: { badge: 'عيادة وخدمات طبية', items: 'الخدمات الطبية', cta: 'احجز موعداً', form: 'حجز موعد إلكتروني' },
-    restaurant: { badge: 'مطعم ومأكولات', items: 'قائمة الطعام', cta: 'اطلب الآن', form: 'طلب توصيل أو حجز' },
     agency: { badge: 'خدمات وتدريب', items: 'الخدمات والبرامج', cta: 'تواصل معنا', form: 'أرسل استفسارك' },
   };
   const catTitlesFr: Record<string, { badge: string; items: string; cta: string; form: string }> = {
     store: { badge: 'Boutique en ligne', items: 'Nos Produits', cta: hasCart ? 'Ajouter au panier' : 'Commander', form: 'Passer une commande' },
-    clinic: { badge: 'Clinique Médicale', items: 'Services Médicaux', cta: 'Prendre RDV', form: 'Réserver un rendez-vous' },
+    creator: { badge: 'Créateur de contenu', items: 'Media Kit & Offres', cta: 'Réserver', form: 'Demande de collaboration' },
     restaurant: { badge: 'Restaurant & Café', items: 'Notre Menu', cta: 'Commander', form: 'Commander ou réserver' },
+    portfolio: { badge: 'Portfolio', items: 'Mes Projets', cta: 'Demander', form: 'Démarrer un projet' },
+    clinic: { badge: 'Clinique Médicale', items: 'Services Médicaux', cta: 'Prendre RDV', form: 'Réserver un rendez-vous' },
     agency: { badge: 'Services & Formation', items: 'Nos Services', cta: 'Contacter', form: 'Envoyer une demande' },
   };
   const catText = (isLtr ? catTitlesFr : catTitlesAr)[site.category] || (isLtr ? catTitlesFr.store : catTitlesAr.store);
 
   const labels = isLtr
-    ? {
-        about: 'À propos',
-        namePh: 'Nom complet',
-        phonePh: 'Téléphone / WhatsApp',
-        msgPh: 'Détails ou adresse...',
-        sendBtn: 'Envoyer',
-        sentOk: 'Votre demande a été envoyée avec succès.',
-        powered: 'Propulsé par Al-Kafi',
-        cartTitle: 'Panier',
-        payMethod: 'Mode de paiement',
-      }
-    : {
-        about: 'نبذة عنّا',
-        namePh: 'الاسم الكامل',
-        phonePh: 'رقم الهاتف / واتساب',
-        msgPh: 'العنوان أو تفاصيل الطلب...',
-        sendBtn: 'تأكيد وإرسال الطلب',
-        sentOk: 'تم إرسال طلبك بنجاح، سنتواصل معك قريباً.',
-        powered: 'مصنوع عبر منصة الكافي',
-        cartTitle: 'سلة الطلبات',
-        payMethod: 'طريقة الدفع المفضلة',
-      };
+    ? { about: 'À propos', namePh: 'Nom complet', phonePh: 'Téléphone / WhatsApp', msgPh: 'Détails ou adresse...', sendBtn: 'Envoyer', sentWa: 'Envoyer via WhatsApp', sentOk: 'Votre demande a été envoyée avec succès.', powered: 'Propulsé par Al-Kafi', cartTitle: 'Panier', payMethod: 'Mode de paiement' }
+    : { about: 'نبذة عنّا', namePh: 'الاسم الكامل', phonePh: 'رقم الهاتف / واتساب', msgPh: 'العنوان أو تفاصيل الطلب...', sendBtn: 'تأكيد وإرسال الطلب', sentWa: 'إرسال السلة عبر واتساب 📲', sentOk: 'تم إرسال طلبك بنجاح، سنتواصل معك قريباً.', powered: 'مصنوع عبر منصة الكافي', cartTitle: 'سلة الطلبات', payMethod: 'طريقة الدفع المفضلة' };
 
   const socialLinks = [
     safeMediaUrl(social.facebook) ? `<a href="${safeMediaUrl(social.facebook)}" target="_blank" rel="noopener noreferrer" class="hover:underline">Facebook</a>` : '',
     safeMediaUrl(social.instagram) ? `<a href="${safeMediaUrl(social.instagram)}" target="_blank" rel="noopener noreferrer" class="hover:underline">Instagram</a>` : '',
     safeMediaUrl(social.maps) ? `<a href="${safeMediaUrl(social.maps)}" target="_blank" rel="noopener noreferrer" class="hover:underline">الموقع على الخريطة</a>` : '',
   ].filter(Boolean).join(' • ');
+
+  const linksHtml = isCreator && Array.isArray(creatorLinks) && creatorLinks.length > 0
+    ? `<section class="max-w-xl w-full mx-auto space-y-3">
+        ${creatorLinks
+          .filter((l) => l && l.label && safeMediaUrl(l.url))
+          .map((l) => `<a href="${safeMediaUrl(l.url)}" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-3.5 px-5 rounded-2xl border ${bgCard} font-bold text-sm shadow-sm hover:scale-[1.01] transition" style="border-color:${pal.hex}33">${esc(l.label)} ↗</a>`)
+          .join('')}
+      </section>`
+    : '';
+
+  const videoHtml = ytId
+    ? `<section class="max-w-2xl w-full mx-auto">
+        <div class="aspect-video rounded-2xl overflow-hidden border ${borderCol} shadow-sm">
+          <iframe class="w-full h-full" src="https://www.youtube-nocookie.com/embed/${esc(ytId)}" title="${esc(site.title)}" allowfullscreen loading="lazy"></iframe>
+        </div>
+      </section>`
+    : '';
+
+  const itemsGridHtml = sections.items && items.length > 0
+    ? `<section>
+        <h2 class="text-xl font-extrabold mb-5 ${isCreator ? 'text-center' : ''}">${catText.items}</h2>
+        <div class="${isRestaurant ? 'space-y-3 max-w-3xl mx-auto' : isCreator ? 'grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'}">
+          ${items.map((item) => {
+            const imgSrc = safeMediaUrl(item.image_url);
+            const waLink = waClean ? `https://wa.me/${waClean}?text=${encodeURIComponent(`مرحباً، بخصوص: ${item.name} (${item.price})`)}` : '#order-form';
+            if (isRestaurant) {
+              return `<div class="p-4 rounded-2xl border ${bgCard} flex items-center justify-between gap-4 shadow-sm">
+                <div class="flex items-center gap-3.5 min-w-0">
+                  ${imgSrc ? `<img src="${imgSrc}" alt="${esc(item.name)}" class="w-16 h-16 rounded-xl object-cover shrink-0" />` : ''}
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2"><h3 class="font-bold text-sm sm:text-base truncate">${esc(item.name)}</h3>${item.badge ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style="background:${pal.hex}">${esc(item.badge)}</span>` : ''}</div>
+                    <p class="text-xs ${textMuted} mt-1 line-clamp-2">${esc(item.description)}</p>
+                  </div>
+                </div>
+                <div class="text-left shrink-0 space-y-1.5">
+                  <div class="font-extrabold text-sm" dir="ltr" style="color:${pal.hex}">${esc(item.price)}</div>
+                  <a href="${waLink}" target="_blank" rel="noopener noreferrer" class="inline-block text-[11px] font-bold px-3 py-1.5 rounded-lg text-white" style="background:${pal.grad}">${catText.cta}</a>
+                </div>
+              </div>`;
+            }
+            return `<div class="rounded-2xl border ${bgCard} overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
+              ${imgSrc ? `<img src="${imgSrc}" alt="${esc(item.name)}" class="w-full ${isPortfolio ? 'h-56' : 'h-48'} object-cover" />` : ''}
+              <div class="p-5 flex-1 flex flex-col justify-between gap-4">
+                <div>
+                  <div class="flex items-start justify-between gap-2">
+                    <h3 class="font-bold text-base">${esc(item.name)}</h3>
+                    ${item.badge ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full text-white shrink-0" style="background:${pal.hex}">${esc(item.badge)}</span>` : ''}
+                  </div>
+                  <p class="text-xs sm:text-sm ${textMuted} mt-2 leading-relaxed">${esc(item.description)}</p>
+                </div>
+                <div class="flex items-center justify-between pt-3 border-t ${borderCol}">
+                  <span class="font-extrabold text-sm" dir="ltr" style="color:${pal.hex}">${esc(item.price)}</span>
+                  ${
+                    hasCart
+                      ? `<button onclick="addToCart('${esc(item.id)}','${esc(item.name)}','${esc(item.price)}')" class="text-xs font-bold px-3.5 py-2 rounded-xl text-white" style="background:${pal.grad}">${catText.cta}</button>`
+                      : `<a href="${waLink}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold px-3.5 py-2 rounded-xl text-white" style="background:${pal.grad}">${catText.cta}</a>`
+                  }
+                </div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </section>`
+    : '';
 
   return `<!DOCTYPE html>
 <html lang="${lang}" dir="${esc(theme.dir)}">
@@ -129,17 +193,11 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${esc(site.title)}</title>
   <meta name="description" content="${esc(site.hero_sub || site.title)}" />
+  <link rel="canonical" href="${esc(canonicalUrl)}" />
   <meta property="og:title" content="${esc(site.title)}" />
   <meta property="og:description" content="${esc(site.hero_sub || site.title)}" />
   ${ogImg ? `<meta property="og:image" content="${ogImg}" />` : ''}
-  <link rel="canonical" href="https://${esc(site.custom_domain && site.plan === 'pro' ? site.custom_domain : site.subdomain + '.' + rootDomain)}/" />
-  <script type="application/ld+json">${JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": site.category === 'clinic' ? 'MedicalClinic' : site.category === 'restaurant' ? 'Restaurant' : 'LocalBusiness',
-    "name": site.title,
-    "description": site.hero_sub || site.title,
-    "url": `https://${site.custom_domain && site.plan === 'pro' ? site.custom_domain : site.subdomain + '.' + rootDomain}/`
-  })}</script>
+  <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': isCreator ? 'Person' : isRestaurant ? 'Restaurant' : site.category === 'clinic' ? 'MedicalClinic' : 'LocalBusiness', name: site.title, description: site.hero_sub || site.title, url: canonicalUrl })}</script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>body{font-family:'Cairo',system-ui,sans-serif;}</style>
@@ -147,73 +205,48 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
 <body class="${bgMain} min-h-screen flex flex-col">
   ${isPro && site.announcement ? `<div class="text-center text-xs font-bold text-white py-2 px-4" style="background:${pal.grad}">${esc(site.announcement)}</div>` : ''}
 
-  <header class="${bgHeader} backdrop-blur border-b sticky top-0 z-30">
-    <div class="px-4 sm:px-6 py-3.5 flex items-center justify-between max-w-6xl w-full mx-auto gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        ${logoSrc ? `<img src="${logoSrc}" alt="${esc(site.title)}" class="w-10 h-10 rounded-xl object-cover border ${borderCol} shrink-0" />` : `<div class="w-10 h-10 rounded-xl text-white flex items-center justify-center font-extrabold text-lg shrink-0" style="background:${pal.grad}">${esc(site.title.slice(0, 1))}</div>`}
-        <span class="font-extrabold text-base sm:text-xl truncate">${esc(site.title)}</span>
-      </div>
-      <div class="flex items-center gap-2 shrink-0">
-        ${hasCart ? `<button id="btn-open-cart" class="relative px-3.5 py-2 rounded-xl border ${borderCol} text-xs font-bold flex items-center gap-1.5"><span>${labels.cartTitle}</span><span id="cart-badge" class="px-1.5 py-0.5 rounded-full text-white text-[11px]" style="background:${pal.hex}">0</span></button>` : ''}
-        <a href="#order-form" class="text-xs sm:text-sm font-bold px-4 py-2 rounded-xl text-white shadow-sm transition" style="background:${pal.grad}">${catText.cta}</a>
-      </div>
-    </div>
-  </header>
+  ${
+    !isCreator
+      ? `<header class="${bgHeader} backdrop-blur border-b sticky top-0 z-30">
+          <div class="px-4 sm:px-6 py-3.5 flex items-center justify-between max-w-6xl w-full mx-auto gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              ${logoSrc ? `<img src="${logoSrc}" alt="${esc(site.title)}" class="w-10 h-10 rounded-xl object-cover border ${borderCol} shrink-0" />` : `<div class="w-10 h-10 rounded-xl text-white flex items-center justify-center font-extrabold text-lg shrink-0" style="background:${pal.grad}">${esc(site.title.slice(0, 1))}</div>`}
+              <span class="font-extrabold text-base sm:text-xl truncate">${esc(site.title)}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${hasCart ? `<button id="btn-open-cart" class="relative px-3.5 py-2 rounded-xl border ${borderCol} text-xs font-bold flex items-center gap-1.5"><span>${labels.cartTitle}</span><span id="cart-badge" class="px-1.5 py-0.5 rounded-full text-white text-[11px]" style="background:${pal.hex}">0</span></button>` : ''}
+              <a href="#order-form" class="text-xs sm:text-sm font-bold px-4 py-2 rounded-xl text-white shadow-sm transition" style="background:${pal.grad}">${catText.cta}</a>
+            </div>
+          </div>
+        </header>`
+      : ''
+  }
 
   <section class="relative overflow-hidden border-b ${borderCol}" style="background:${pal.soft}">
-    <div class="px-6 py-14 sm:py-20 text-center max-w-3xl mx-auto space-y-4">
+    <div class="px-6 ${isCreator ? 'py-10 sm:py-14' : 'py-14 sm:py-20'} text-center max-w-3xl mx-auto space-y-4">
+      ${isCreator ? (logoSrc ? `<img src="${logoSrc}" alt="${esc(site.title)}" class="w-24 h-24 rounded-full object-cover mx-auto border-4 border-white shadow-md" />` : `<div class="w-24 h-24 rounded-full text-white flex items-center justify-center font-extrabold text-3xl mx-auto shadow-md" style="background:${pal.grad}">${esc(site.title.slice(0, 1))}</div>`) : ''}
       <span class="inline-block text-xs font-bold px-3.5 py-1 rounded-full text-white" style="background:${pal.hex}">${catText.badge}</span>
-      <h1 class="text-2xl sm:text-4xl font-extrabold leading-snug">${esc(site.hero_title)}</h1>
-      <p class="text-sm sm:text-base ${textMuted} max-w-2xl mx-auto leading-relaxed">${esc(site.hero_sub)}</p>
-      <div class="pt-2 flex flex-wrap justify-center gap-3">
-        <a href="#order-form" class="px-6 py-2.5 rounded-xl text-white text-sm font-bold shadow-sm" style="background:${pal.grad}">${catText.form}</a>
-        ${waClean ? `<a href="https://wa.me/${waClean}" target="_blank" rel="noopener noreferrer" class="px-6 py-2.5 rounded-xl border ${borderCol} ${bgCard} text-sm font-bold">واتساب مباشر</a>` : ''}
-      </div>
+      <h1 class="text-2xl sm:text-4xl font-extrabold leading-snug">${esc(isCreator ? site.title : site.hero_title)}</h1>
+      <p class="text-sm sm:text-base ${textMuted} max-w-2xl mx-auto leading-relaxed">${esc(isCreator ? site.hero_title + ' — ' + site.hero_sub : site.hero_sub)}</p>
+      ${
+        !isCreator
+          ? `<div class="pt-2 flex flex-wrap justify-center gap-3">
+              <a href="#order-form" class="px-6 py-2.5 rounded-xl text-white text-sm font-bold shadow-sm" style="background:${pal.grad}">${catText.form}</a>
+              ${waClean ? `<a href="https://wa.me/${waClean}" target="_blank" rel="noopener noreferrer" class="px-6 py-2.5 rounded-xl border ${borderCol} ${bgCard} text-sm font-bold">واتساب مباشر</a>` : ''}
+            </div>`
+          : ''
+      }
     </div>
   </section>
 
-  <main class="p-4 sm:p-6 space-y-12 flex-1 max-w-6xl w-full mx-auto">
-    ${
-      sections.items && items.length > 0
-        ? `<section>
-            <h2 class="text-xl font-extrabold mb-5">${catText.items}</h2>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              ${items
-                .map((item) => {
-                  const imgSrc = safeMediaUrl(item.image_url);
-                  const waLink = waClean
-                    ? `https://wa.me/${waClean}?text=${encodeURIComponent(`مرحباً، بخصوص: ${item.name} (${item.price})`)}`
-                    : '#order-form';
-                  return `<div class="rounded-2xl border ${bgCard} overflow-hidden shadow-sm hover:shadow-md transition flex flex-col justify-between">
-                    ${imgSrc ? `<img src="${imgSrc}" alt="${esc(item.name)}" class="w-full h-48 object-cover" />` : ''}
-                    <div class="p-5 flex-1 flex flex-col justify-between gap-4">
-                      <div>
-                        <div class="flex items-start justify-between gap-2">
-                          <h3 class="font-bold text-base">${esc(item.name)}</h3>
-                          ${item.badge ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full text-white shrink-0" style="background:${pal.hex}">${esc(item.badge)}</span>` : ''}
-                        </div>
-                        <p class="text-xs sm:text-sm ${textMuted} mt-2 leading-relaxed">${esc(item.description)}</p>
-                      </div>
-                      <div class="flex items-center justify-between pt-3 border-t ${borderCol}">
-                        <span class="font-extrabold text-sm" dir="ltr" style="color:${pal.hex}">${esc(item.price)}</span>
-                        ${
-                          hasCart
-                            ? `<button onclick="addToCart('${esc(item.id)}','${esc(item.name)}','${esc(item.price)}')" class="text-xs font-bold px-3.5 py-2 rounded-xl text-white" style="background:${pal.grad}">${catText.cta}</button>`
-                            : `<a href="${waLink}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold px-3.5 py-2 rounded-xl text-white" style="background:${pal.grad}">${catText.cta}</a>`
-                        }
-                      </div>
-                    </div>
-                  </div>`;
-                })
-                .join('')}
-            </div>
-          </section>`
-        : ''
-    }
+  <main class="p-4 sm:p-6 space-y-10 flex-1 max-w-6xl w-full mx-auto">
+    ${linksHtml}
+    ${videoHtml}
+    ${itemsGridHtml}
 
     ${
       sections.about && site.about_text
-        ? `<section class="p-6 sm:p-8 rounded-2xl border ${bgCard} shadow-sm">
+        ? `<section class="p-6 sm:p-8 rounded-2xl border ${bgCard} shadow-sm ${isCreator ? 'max-w-2xl mx-auto' : ''}">
             <h2 class="text-lg font-extrabold mb-2">${labels.about}</h2>
             <p class="text-sm ${textMuted} leading-relaxed">${esc(site.about_text)}</p>
           </section>`
@@ -222,7 +255,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
 
     ${
       sections.form
-        ? `<section id="order-form" class="p-6 sm:p-8 rounded-2xl border ${bgCard} shadow-sm">
+        ? `<section id="order-form" class="p-6 sm:p-8 rounded-2xl border ${bgCard} shadow-sm ${isCreator ? 'max-w-2xl mx-auto' : ''}">
             <h2 class="text-lg font-extrabold mb-4">${catText.form}</h2>
             <div id="cart-summary-box" class="hidden mb-4 p-4 rounded-xl border ${borderCol} text-xs space-y-2"></div>
             <form id="lead-form" class="space-y-3.5">
@@ -244,7 +277,10 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
                   : ''
               }
               <textarea id="lead-msg" rows="3" required placeholder="${labels.msgPh}" class="w-full px-3.5 py-2.5 text-sm rounded-xl border ${inputCls}"></textarea>
-              <button type="submit" class="px-6 py-2.5 rounded-xl text-white text-sm font-bold shadow-sm transition" style="background:${pal.grad}">${labels.sendBtn}</button>
+              <div class="flex flex-wrap gap-2.5">
+                <button type="submit" class="px-6 py-2.5 rounded-xl text-white text-sm font-bold shadow-sm transition" style="background:${pal.grad}">${labels.sendBtn}</button>
+                ${waClean && hasCart ? `<button type="button" id="btn-wa-cart" class="px-5 py-2.5 rounded-xl border ${borderCol} font-bold text-sm hover:opacity-80 transition">${labels.sentWa}</button>` : ''}
+              </div>
               <p id="lead-status" class="text-xs font-semibold hidden"></p>
             </form>
           </section>`
@@ -260,6 +296,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
 
   <script>
     const cart = [];
+    const WA_NUMBER = '${esc(waClean)}';
     function renderCart() {
       const badge = document.getElementById('cart-badge');
       const box = document.getElementById('cart-summary-box');
@@ -283,15 +320,27 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
       document.getElementById('order-form')?.scrollIntoView({ behavior: 'smooth' });
     });
 
+    function buildOrderSummary() {
+      const payEl = document.getElementById('lead-pay');
+      const cartText = cart.length ? '\\n[السلة: ' + cart.map(c => c.name + ' ×' + c.qty + ' (' + c.price + ')').join('، ') + ']' : '';
+      const payText = payEl ? '\\n[الدفع: ' + payEl.value + ']' : '';
+      return document.getElementById('lead-msg').value.trim() + cartText + payText;
+    }
+
+    document.getElementById('btn-wa-cart')?.addEventListener('click', () => {
+      if (!WA_NUMBER) return;
+      const name = document.getElementById('lead-name').value.trim() || 'عميل';
+      const phone = document.getElementById('lead-phone').value.trim() || '';
+      const text = 'طلب جديد من المتجر:%0Aالاسم: ' + encodeURIComponent(name) + (phone ? '%0Aالهاتف: ' + encodeURIComponent(phone) : '') + '%0A' + encodeURIComponent(buildOrderSummary());
+      window.open('https://wa.me/' + WA_NUMBER + '?text=' + text, '_blank');
+    });
+
     const form = document.getElementById('lead-form');
     if (form) {
       form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const statusEl = document.getElementById('lead-status');
         statusEl.classList.remove('hidden', 'text-emerald-600', 'text-rose-600');
-        const payEl = document.getElementById('lead-pay');
-        const cartText = cart.length ? '\\n[السلة: ' + cart.map(c => c.name + ' ×' + c.qty).join('، ') + ']' : '';
-        const payText = payEl ? '\\n[الدفع: ' + payEl.value + ']' : '';
         try {
           const res = await fetch('/api/public/lead', {
             method: 'POST',
@@ -299,7 +348,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
             body: JSON.stringify({
               customer_name: document.getElementById('lead-name').value.trim(),
               customer_phone: document.getElementById('lead-phone').value.trim(),
-              message: document.getElementById('lead-msg').value.trim() + cartText + payText
+              message: buildOrderSummary()
             })
           });
           if (!res.ok) throw new Error();

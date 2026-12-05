@@ -164,6 +164,22 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
               <label class="block text-xs font-semibold mb-1">شريط إعلان أعلى الموقع (ميزة Pro ⭐)</label>
               <input id="ed-announcement" type="text" placeholder="مثال: توصيل مجاني اليوم في نواكشوط!" class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
             </div>
+                        <div><label class="block text-xs font-semibold mb-1">القالب / المجال</label><select id="ed-category" class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white"><option value="store">متجر إلكتروني</option><option value="creator">صانع محتوى (Link-in-Bio)</option><option value="restaurant">مطعم / قائمة طعام</option><option value="portfolio">معرض أعمال</option><option value="clinic">عيادة طبية</option><option value="agency">شركة / أكاديمية</option></select></div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">معرّف تيليجرام للإشعارات الفورية (Chat ID)</label>
+              <div class="flex gap-1.5">
+                <input id="ed-tg" type="text" dir="ltr" placeholder="123456789" class="inp flex-1 px-3 py-2 text-sm border border-slate-300 rounded-xl min-w-0" />
+                <button type="button" id="btn-test-tg" class="px-3 py-2 rounded-xl bg-sky-700 text-white text-xs font-bold whitespace-nowrap">اختبار</button>
+              </div>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold mb-1">رابط فيديو يوتيوب (لصناع المحتوى / التعريف)</label>
+              <input id="ed-video" type="url" dir="ltr" placeholder="https://youtube.com/watch?v=..." class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+            </div>
+            <div class="sm:col-span-2 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
+              <div class="flex items-center justify-between"><span class="text-xs font-bold">روابط صانع المحتوى (Link-in-Bio)</span><button type="button" id="btn-add-link" class="text-xs font-bold text-emerald-700">+ إضافة رابط</button></div>
+              <div id="creator-links-wrap" class="space-y-2"></div>
+            </div>
             <div class="sm:col-span-2"><label class="block text-xs font-semibold mb-1">العنوان الترحيبي (Hero)</label><input id="ed-hero" type="text" class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
             <div class="sm:col-span-2"><label class="block text-xs font-semibold mb-1">الوصف المختصر</label><textarea id="ed-sub" rows="2" class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"></textarea></div>
             <div class="sm:col-span-2"><label class="block text-xs font-semibold mb-1">نبذة عن المشروع</label><textarea id="ed-about" rows="2" class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"></textarea></div>
@@ -252,6 +268,8 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
         <input id="ns-title" type="text" required placeholder="اسم المشروع أو المتجر" class="inp w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl" />
         <select id="ns-cat" class="inp w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl bg-white">
           <option value="store">متجر إلكتروني</option>
+          <option value="creator">صانع محتوى / مؤثر (Link-in-Bio)</option>
+          <option value="portfolio">معرض أعمال (Portfolio)</option>
           <option value="clinic">عيادة طبية</option>
           <option value="restaurant">مطعم / كافيه</option>
           <option value="agency">شركة / أكاديمية</option>
@@ -303,7 +321,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
       { id: 'rose', name: 'ياقوتي ⭐', hex: '#be123c', pro: true },
       { id: 'cyan', name: 'سماوي ⭐', hex: '#0e7490', pro: true }
     ];
-    let token = '', sites = [], currentSiteId = '', activeDtab = 'content', authMode = 'login', isAdmin = false, selectedColor = 'emerald';
+    let token = '', sites = [], currentSiteId = '', activeDtab = 'content', authMode = 'login', isAdmin = false, selectedColor = 'emerald', creatorLinks = [];
     let limits = { free_max_sites: 2, free_max_items: 6, free_max_ai: 3, pro_price_mru: '500 MRU / شهر', payment_phone: '+22237239866', global_banner: '' };
     try { token = localStorage.getItem('elkafi_token') || ''; } catch {}
 
@@ -391,7 +409,28 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
         const res = await api(path, { method: 'POST', body: JSON.stringify({ email: document.getElementById('auth-email').value.trim(), password: document.getElementById('auth-pass').value, name: document.getElementById('auth-name').value.trim() }) });
         token = res.token;
         try { localStorage.setItem('elkafi_token', token); } catch {}
-        await loadDashboard();
+        await 
+    function renderCreatorLinks() {
+      const wrap = document.getElementById('creator-links-wrap');
+      if (!wrap) return;
+      wrap.innerHTML = creatorLinks.map((l, idx) =>
+        '<div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">' +
+          '<input type="text" value="' + (l.label || '').replace(/"/g, '&quot;') + '" oninput="creatorLinks[' + idx + '].label=this.value" placeholder="عنوان الزر (مثلاً: حسابي في تيك توك)" class="inp sm:col-span-5 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg" />' +
+          '<input type="url" dir="ltr" value="' + (l.url || '').replace(/"/g, '&quot;') + '" oninput="creatorLinks[' + idx + '].url=this.value" placeholder="https://..." class="inp sm:col-span-6 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg" />' +
+          '<button type="button" onclick="creatorLinks.splice(' + idx + ',1);renderCreatorLinks()" class="text-rose-600 text-xs font-bold">حذف</button>' +
+        '</div>'
+      ).join('') || '<div class="text-[11px] muted text-slate-400">لا توجد روابط مضافة بعد</div>';
+    }
+    document.getElementById('btn-add-link').onclick = () => { creatorLinks.push({ label: '', url: '' }); renderCreatorLinks(); };
+    document.getElementById('btn-test-tg').onclick = async () => {
+      try {
+        await saveSitePayload();
+        await api('/api/sites/' + currentSiteId + '/test-telegram', { method: 'POST' });
+        toast('تم إرسال رسالة الاختبار إلى تيليجرام ✓');
+      } catch (err) { toast(err.message); }
+    };
+
+    loadDashboard();
       } catch (err) { errEl.textContent = err.message; errEl.classList.remove('hidden'); }
     };
 
@@ -473,6 +512,11 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
       document.getElementById('stat-ai').textContent = isPro ? 'غير محدود' : ((site.ai_uses || 0) + ' / ' + limits.free_max_ai);
       document.getElementById('ai-quota-hint').textContent = isPro ? 'مفتوح بلا حدود لباقة Pro' : ('متبقي في المجاني: ' + Math.max(0, Number(limits.free_max_ai) - (site.ai_uses || 0)) + ' محاولات');
 
+            document.getElementById('ed-category').value = site.category || 'store';
+      document.getElementById('ed-tg').value = site.telegram_chat_id || '';
+      document.getElementById('ed-video').value = site.video_url || '';
+      try { creatorLinks = JSON.parse(site.links_json || '[]'); } catch { creatorLinks = []; }
+      renderCreatorLinks();
       document.getElementById('ed-title').value = site.title || '';
       document.getElementById('ed-wa').value = site.whatsapp || '';
       document.getElementById('ed-logo').value = site.logo_url || '';
@@ -554,6 +598,10 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
         const updated = await api('/api/sites/' + currentSiteId, {
           method: 'PUT',
           body: JSON.stringify({
+                        category: document.getElementById('ed-category').value,
+            telegram_chat_id: document.getElementById('ed-tg').value.trim(),
+            video_url: document.getElementById('ed-video').value.trim(),
+            links_json: JSON.stringify(creatorLinks.filter(l => l.label && l.url)),
             title: document.getElementById('ed-title').value.trim(),
             whatsapp: document.getElementById('ed-wa').value.trim(),
             logo_url: document.getElementById('ed-logo').value.trim(),
