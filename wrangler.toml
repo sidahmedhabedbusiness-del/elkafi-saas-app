@@ -5,6 +5,8 @@ compatibility_date = "2024-11-01"
 [vars]
 ROOT_DOMAIN = "elkafi.app"
 ADMIN_EMAIL = "sidahmedhabedbusiness@gmail.com"
+# ضع هنا معرّف تيليجرام الخاص بك لاستلام تنبيهات طلبات الترقية فوراً
+ADMIN_TELEGRAM_ID = ""
 
 [[d1_databases]]
 binding = "DB"
@@ -14,12 +16,12 @@ database_id = "28f5731d-5b25-474d-813d-65cf629e8883"
 [ai]
 binding = "AI"
 
-# أنشئ Bucket باسم elkafi-media في R2 Object Storage
 [[r2_buckets]]
 binding = "MEDIA"
 bucket_name = "elkafi-media"
 
-# أنشئ Namespace في Workers KV وضع المعرّف هنا
 [[kv_namespaces]]
 binding = "CACHE"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "fdab90d0cf4c4fe9afa3807bdaec9598"
+
+# ملاحظة: أضف TELEGRAM_BOT_TOKEN في Settings -> Variables and Secrets داخل Cloudflare
