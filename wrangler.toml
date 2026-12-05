@@ -6,7 +6,7 @@ compatibility_date = "2024-11-01"
 ROOT_DOMAIN = "elkafi.app"
 ADMIN_EMAIL = "sidahmedhabedbusiness@gmail.com"
 # ضع هنا معرّف تيليجرام الخاص بك لاستلام تنبيهات طلبات الترقية فوراً
-ADMIN_TELEGRAM_ID = ""
+ADMIN_TELEGRAM_ID = "7713758935"
 
 [[d1_databases]]
 binding = "DB"
@@ -22,6 +22,6 @@ bucket_name = "elkafi-media"
 
 [[kv_namespaces]]
 binding = "CACHE"
-id = "fdab90d0cf4c4fe9afa3807bdaec9598"
+id = "fdab90d0ef4c4fe9afa3307bdaec9598"
 
 # ملاحظة: أضف TELEGRAM_BOT_TOKEN في Settings -> Variables and Secrets داخل Cloudflare
