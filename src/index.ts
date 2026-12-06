@@ -149,7 +149,7 @@ app.get('/logo.png', () => new Response(getLogoBytes(), { headers: { 'Content-Ty
 app.get('/favicon.png', () => new Response(getLogoBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 app.get('/og-image.png', () => new Response(getOgImageBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 
-app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v14', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
+app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v15', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
 
 // Serve R2 Media files with long-lived edge cache
 app.get('/media/*', async (c) => {
@@ -505,7 +505,7 @@ app.get('/api/admin/overview', async (c) => {
 
 app.patch('/api/admin/sites/:id', async (c) => {
   const siteId = c.req.param('id');
-  const body = await c.req.json<{ plan?: string; is_active?: number }>();
+  const body = await c.req.json<{ plan?: string; is_active?: number; ads_enabled?: number }>();
   if (body.plan) {
     const ownerRow = await c.env.DB.prepare('SELECT owner_id FROM sites WHERE id = ?').bind(siteId).first<{ owner_id: string }>();
     if (ownerRow) {
@@ -514,6 +514,7 @@ app.patch('/api/admin/sites/:id', async (c) => {
     }
   }
   if (typeof body.is_active === 'number') await c.env.DB.prepare('UPDATE sites SET is_active = ? WHERE id = ?').bind(body.is_active, siteId).run();
+  if (typeof body.ads_enabled === 'number') await c.env.DB.prepare('UPDATE sites SET ads_enabled = ? WHERE id = ?').bind(body.ads_enabled ? 1 : 0, siteId).run();
   await invalidateSiteCache(c.env, siteId);
   return c.json({ ok: true });
 });
@@ -564,6 +565,10 @@ app.put('/api/admin/settings', async (c) => {
   for (const [k, v] of Object.entries(body)) {
     await c.env.DB.prepare('INSERT INTO platform_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
       .bind(k, String(v ?? '')).run();
+  }
+  if ('ads_global_enabled' in body || 'ads_slot_html' in body) {
+    const { results } = await c.env.DB.prepare("SELECT id FROM sites WHERE plan != 'pro' AND is_active = 1 LIMIT 100").all<{ id: string }>();
+    for (const r of results) await invalidateSiteCache(c.env, r.id);
   }
   return c.json({ ok: true });
 });
@@ -786,7 +791,9 @@ app.get('*', async (c) => {
 
   c.executionCtx.waitUntil(c.env.DB.prepare('UPDATE sites SET views_count = views_count + 1 WHERE id = ?').bind(site.id).run());
   const { results: items } = await c.env.DB.prepare('SELECT id, name, price, badge, description, image_url FROM site_items WHERE site_id = ? ORDER BY sort_order ASC, created_at DESC').bind(site.id).all<SiteItemRecord>();
-  const html = renderTenantSiteHtml(site, items, rootDomain);
+  const st = await getPlatformSettings(c.env.DB);
+  const adsHtml = (st.ads_global_enabled === '1' && site.plan !== 'pro' && site.ads_enabled !== 0 && (st.ads_slot_html || '').trim()) ? st.ads_slot_html : '';
+  const html = renderTenantSiteHtml(site, items, rootDomain, adsHtml);
 
   if (c.env.CACHE) {
     c.executionCtx.waitUntil(c.env.CACHE.put(cacheKey, html, { expirationTtl: 3600 }));

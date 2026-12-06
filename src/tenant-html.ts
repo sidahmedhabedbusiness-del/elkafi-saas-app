@@ -19,6 +19,7 @@ export interface SiteRecord {
   plan: string;
   ai_uses?: number;
   views_count?: number;
+  ads_enabled?: number;
   is_active?: number;
 }
 
@@ -75,7 +76,7 @@ function extractYoutubeId(url: string | undefined): string {
   return m ? m[1] : '';
 }
 
-export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], rootDomain: string): string {
+export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], rootDomain: string, adsHtml = ''): string {
   let theme: any = { color: 'emerald', mode: 'light', dir: 'rtl', headerColor: '', footerColor: '', accentColor: '', bgColor: '' };
   let sections = { items: true, about: true, form: true };
   let social: { tiktok?: string; instagram?: string; facebook?: string; youtube?: string; maps?: string } = {};
@@ -282,6 +283,14 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
     ${linksHtml}
     ${videoHtml}
     ${itemsGridHtml}
+    ${
+      adsHtml && !isPro
+        ? `<aside id="elkafi-native-ad" aria-label="إعلان" class="rounded-2xl border ${borderCol} ${bgCard} p-4 shadow-sm ${isCreator ? 'max-w-2xl mx-auto' : ''}">
+            <div class="text-[10px] font-bold ${textMuted} mb-2 flex items-center justify-between"><span>إعلان</span><a href="https://${rootDomain}/pricing" target="_blank" rel="noopener noreferrer" class="hover:underline">أزل الإعلانات</a></div>
+            <div class="overflow-hidden rounded-xl">${adsHtml}</div>
+          </aside>`
+        : ''
+    }
 
     ${
       sections.about && site.about_text

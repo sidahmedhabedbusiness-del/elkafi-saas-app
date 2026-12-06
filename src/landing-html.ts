@@ -32,9 +32,9 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
     .dark-ui .inp,.dark-ui select,.dark-ui input,.dark-ui textarea{background:#09090b!important;border-color:#3f3f46!important;color:#fafafa!important;}
     .dark-ui .inp::placeholder,.dark-ui input::placeholder,.dark-ui textarea::placeholder{color:#71717a!important;}
     .dark-ui .muted,.dark-ui .text-neutral-500,.dark-ui .text-neutral-600{color:#a1a1aa!important;}
-    .dark-ui .bg-white,.dark-ui .bg-neutral-100,.dark-ui .bg-neutral-100\/70{background:#27272a!important;color:#fafafa!important;}
-    .dark-ui .border-neutral-200,.dark-ui .border-neutral-200\/80,.dark-ui .border-neutral-200\/60,.dark-ui .border-neutral-300{border-color:#27272a!important;}
-    .dark-ui .divide-neutral-200\/70 > :not([hidden]) ~ :not([hidden]){border-color:#27272a!important;}
+    .dark-ui .bg-white,.dark-ui .bg-neutral-100,.dark-ui #site-live-link,.dark-ui #chat-messages{background:#27272a!important;color:#fafafa!important;border-color:#3f3f46!important;}
+    .dark-ui .border-neutral-200,.dark-ui .border-neutral-300,.dark-ui .glass,.dark-ui .card,.dark-ui .soft-box{border-color:#27272a!important;}
+    .dark-ui .soft-box > label{border-color:#27272a!important;}
     .dark-ui .dtab:not(.dtab-on){color:#d4d4d8!important;}
     .dark-ui .dtab:not(.dtab-on):hover{background:#27272a!important;color:#ffffff!important;}
     .dark-ui .dtab-on{background:#fafafa!important;color:#09090b!important;}
@@ -625,7 +625,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
       document.getElementById('color-swatches').innerHTML = COLORS.map(c => {
         const locked = c.pro && !isPro;
         return '<button type="button" onclick="pickColor(\\'' + c.id + '\\',' + locked + ')" class="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold ' + (selectedColor === c.id ? 'border-neutral-950 ring-2 ring-neutral-300' : 'border-neutral-300') + (locked ? ' opacity-60' : '') + '">' +
-        '<span class="w-4 h-4 rounded-full" style="background:' + c.hex + '"></span><span>' + c.name + '</span></button>';
+        '<span class="w-4 h-4 rounded-full border border-neutral-400/60" style="background:' + c.hex + '"></span><span>' + c.name + '</span></button>';
       }).join('');
     }
     window.pickColor = (id, locked) => {
