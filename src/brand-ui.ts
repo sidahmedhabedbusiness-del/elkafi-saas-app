@@ -39,7 +39,7 @@ function getSocialIcon(url: string, name: string): string {
   return '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
 }
 
-export function renderPlatformFooter(socialsRaw: string | undefined, rootDomain: string): string {
+export function renderPlatformFooter(socialsRaw: string | undefined, _rootDomain: string): string {
   const list = parsePlatformSocials(socialsRaw);
   const linksHtml = list
     .map((item) => {
@@ -48,17 +48,13 @@ export function renderPlatformFooter(socialsRaw: string | undefined, rootDomain:
     })
     .join('');
 
-  return `<footer class="border-t border-neutral-200 bg-white mt-10">
-    <div class="max-w-6xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-      <div class="flex items-center gap-2.5">
-        <img src="/logo.png" alt="الكافي" class="w-8 h-8 rounded-lg object-contain border border-neutral-200 bg-white" />
-        <span class="text-xs font-bold text-neutral-700">© ${new Date().getFullYear()} منصة الكافي • ${esc(rootDomain)}</span>
-      </div>
+  return `<footer class="border-t border-neutral-200 bg-white mt-8">
+    <div class="max-w-6xl mx-auto px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <a href="/" class="inline-flex items-center"><img src="/logo.png" alt="الكافي" class="h-9 w-auto object-contain" /></a>
       <div class="flex flex-wrap items-center justify-center gap-2">${linksHtml}</div>
       <div class="flex items-center gap-3 text-xs font-semibold text-neutral-500">
         <a href="/pricing" class="hover:text-neutral-950">الأسعار</a>
         <a href="/blog" class="hover:text-neutral-950">المدونة</a>
-        <a href="/sitemap.xml" class="hover:text-neutral-950">Sitemap</a>
       </div>
     </div>
   </footer>`;

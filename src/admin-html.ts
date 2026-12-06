@@ -13,7 +13,7 @@ export function renderAdminHtml(rootDomain: string): string {
   <header class="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-20">
     <div class="px-4 py-3.5 flex items-center justify-between max-w-6xl mx-auto">
       <div class="flex items-center gap-2.5">
-        <img src="/logo.png" alt="الكافي" class="w-8 h-8 rounded-lg object-contain border border-neutral-200 bg-white" />
+        <img src="/logo.png" alt="الكافي" class="h-9 w-auto object-contain" />
         <div class="font-extrabold text-sm sm:text-base text-slate-900">لوحة المطور (Super Admin)</div>
       </div>
       <a href="/" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl transition">العودة للمنصة</a>

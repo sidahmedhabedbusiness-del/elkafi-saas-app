@@ -6,11 +6,11 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>الكافي SaaS — أنشئ موقعك الاحترافي على ${rootDomain}</title>
-  <meta name="description" content="منصة الكافي SaaS لإنشاء المواقع والمتاجر الإلكترونية في موريتانيا بنطاق فرعي مجاني وربط مباشر بواتساب والذكاء الاصطناعي." />
+  <title>الكافي — أنشئ موقعك ومتجرك</title>
+  <meta name="description" content="الكافي لإنشاء المواقع والمتاجر الإلكترونية في موريتانيا بنطاق فرعي مجاني وربط مباشر بواتساب والذكاء الاصطناعي." />
   <link rel="canonical" href="https://${rootDomain}/" />
   ${googleVerify ? `<meta name="google-site-verification" content="${googleVerify.replace(/"/g, '&quot;')}" />` : ''}
-  <meta property="og:title" content="منصة الكافي SaaS — أنشئ موقعك الاحترافي" />
+  <meta property="og:title" content="الكافي — أنشئ موقعك الاحترافي" />
   <meta property="og:description" content="أنشئ موقعك أو متجرك في موريتانيا خلال ثوانٍ على *.${rootDomain}" />
   <meta property="og:type" content="website" />
   <link rel="icon" type="image/png" href="/favicon.png" />
@@ -53,12 +53,8 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
 
   <header class="card bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-      <a href="/" class="flex items-center gap-2 min-w-0">
-        <img src="/logo.png" alt="الكافي" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-contain border border-neutral-200 bg-white shrink-0" />
-        <div class="min-w-0">
-          <div class="font-extrabold text-xs sm:text-base truncate">منصة الكافي SaaS</div>
-          <div class="text-[10px] sm:text-[11px] muted text-slate-500 truncate" dir="ltr">*.${rootDomain}</div>
-        </div>
+      <a href="/" class="flex items-center shrink-0">
+        <img src="/logo.png" alt="الكافي" class="h-10 sm:h-11 w-auto object-contain" />
       </a>
       <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
         <a href="/pricing" class="px-2.5 py-1.5 rounded-lg border border-slate-300 text-[11px] sm:text-xs font-bold hover:bg-slate-100">الأسعار</a>
@@ -74,18 +70,11 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
     <section id="view-public" class="space-y-8">
       <div class="card bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div class="lg:col-span-7 space-y-4">
-          <span class="inline-block px-3.5 py-1 rounded-full bg-neutral-100 text-neutral-950 border border-neutral-300 text-xs font-bold">مدعوم بـ Cloudflare Workers AI</span>
-          <h1 class="text-2xl sm:text-4xl font-extrabold leading-snug">أنشئ موقعك أو متجرك الاحترافي خلال ثوانٍ</h1>
-          <p class="text-sm sm:text-base muted text-slate-600 leading-relaxed">ابدأ مجاناً بموقعين وذكاء اصطناعي مدمج، أو رقِّ إلى باقة Pro لفتح السلة الإلكترونية والدفع المحلي والدومين الخارجي وعناصر غير محدودة.</p>
-          <div class="grid grid-cols-2 gap-3 pt-2 text-xs">
-            <div class="p-3.5 rounded-2xl soft-box bg-slate-100/70 border border-slate-200">
-              <strong class="block text-sm text-slate-900 mb-1">الباقة المجانية (Free)</strong>
-              <span class="block text-slate-600">• حتى موقعين • 6 عناصر/موقع • 3 استخدامات AI</span>
-            </div>
-            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
-              <strong class="block text-sm text-amber-900 mb-1">باقة Pro الاحترافية</strong>
-              <span class="block text-amber-800">• غير محدود • سلة ودفع محلي • دومين خاص • تصدير CSV</span>
-            </div>
+          <h1 class="text-2xl sm:text-4xl font-extrabold leading-snug">أنشئ موقعك أو متجرك في دقائق</h1>
+          <div class="flex flex-wrap gap-2 text-xs font-bold">
+            <span class="px-3 py-1.5 rounded-xl bg-neutral-100 border border-neutral-200">✓ رابط مجاني باسمك</span>
+            <span class="px-3 py-1.5 rounded-xl bg-neutral-100 border border-neutral-200">✓ طلبات واتساب وبنكيلي</span>
+            <span class="px-3 py-1.5 rounded-xl bg-neutral-100 border border-neutral-200">✓ إدارة كاملة من الهاتف</span>
           </div>
         </div>
 
@@ -253,7 +242,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
 
         <div id="dpanel-domain" class="dpanel hidden card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
           <h3 class="font-bold text-base">ربط دومين خارجي (ميزة Pro ⭐)</h3>
-          <p class="text-xs muted text-slate-500">أضف سجل CNAME لدى مزود الدومين يشير إلى <strong dir="ltr">customers.${rootDomain}</strong> ثم احفظ الدومين هنا.</p>
+          <div class="p-3 rounded-xl bg-neutral-100 border border-neutral-200 text-xs space-y-1"><div><strong>قبل الحفظ:</strong> أضف سجل <code>CNAME</code> في DNS دومينك يشير إلى <strong dir="ltr">customers.${rootDomain}</strong></div><div class="text-neutral-600">سيتم فحص السجل تلقائياً ولن يُحفظ أي دومين غير مربوط.</div></div>
           <div class="flex flex-col sm:flex-row gap-2">
             <input id="ed-custom-domain" type="text" dir="ltr" placeholder="shop.mybrand.com" class="inp flex-1 px-3 py-2 text-sm border border-slate-300 rounded-xl" />
             <button id="btn-save-domain" class="bg-neutral-950 text-white font-bold px-5 py-2 rounded-xl text-xs">حفظ الدومين</button>

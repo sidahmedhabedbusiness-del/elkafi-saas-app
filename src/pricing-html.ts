@@ -67,11 +67,11 @@ export function renderPricingHtml(
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>الأسعار والباقات — منصة الكافي SaaS (${esc(rootDomain)})</title>
-  <meta name="description" content="قارن بين الباقة المجانية وباقة Pro الاحترافية في منصة الكافي SaaS: ابدأ مجاناً ورقِّ عبر بنكيلي وسداد ومصرفي." />
+  <title>الأسعار والباقات — الكافي (${esc(rootDomain)})</title>
+  <meta name="description" content="قارن بين الباقة المجانية وباقة Pro الاحترافية في الكافي: ابدأ مجاناً ورقِّ عبر بنكيلي وسداد ومصرفي." />
   <link rel="canonical" href="https://${esc(rootDomain)}/pricing" />
   ${googleVerify ? `<meta name="google-site-verification" content="${esc(googleVerify)}" />` : ''}
-  <meta property="og:title" content="أسعار وباقات منصة الكافي SaaS" />
+  <meta property="og:title" content="أسعار وباقات الكافي" />
     <link rel="icon" type="image/png" href="/favicon.png" />
   <meta property="og:site_name" content="منصة الكافي | Elkafi" />
   <meta property="og:image" content="https://${rootDomain}/og-image.png" />
@@ -89,8 +89,8 @@ export function renderPricingHtml(
   <header class="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-20">
     <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
       <a href="/" class="flex items-center gap-2.5 font-extrabold text-base text-slate-900">
-        <img src="/logo.png" alt="الكافي" class="w-9 h-9 rounded-xl object-contain border border-neutral-200 bg-white" />
-        <span>منصة الكافي SaaS</span>
+        <img src="/logo.png" alt="الكافي" class="h-10 w-auto object-contain" />
+        
       </a>
       <div class="flex items-center gap-2">
         <a href="/blog" class="text-xs font-bold px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-100">المدونة</a>

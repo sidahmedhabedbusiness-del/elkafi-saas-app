@@ -30,6 +30,31 @@ const RESERVED_SUBDOMAINS = new Set([
 
 const app = new Hono<{ Bindings: Env; Variables: Variables }>();
 
+
+async function verifyCustomDomainDns(domain: string, rootDomain: string): Promise<{ ok: boolean; error?: string }> {
+  if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain) || domain.endsWith(rootDomain)) {
+    return { ok: false, error: 'صيغة الدومين غير صالحة' };
+  }
+  try {
+    const res = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(domain)}&type=CNAME`, {
+      headers: { Accept: 'application/dns-json' },
+    });
+    const data: any = await res.json().catch(() => ({}));
+    const answers: any[] = Array.isArray(data?.Answer) ? data.Answer : [];
+    const expected1 = `customers.${rootDomain}`;
+    const valid = answers.some((a) => {
+      const target = String(a?.data || '').toLowerCase().replace(/\.$/, '');
+      return target === expected1 || target === rootDomain || target.endsWith(`.${rootDomain}`);
+    });
+    if (!valid) {
+      return { ok: false, error: `الدومين (${domain}) غير مربوط بعد: أضف سجل CNAME يشير إلى ${expected1} ثم أعد المحاولة` };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'تعذر التحقق من سجل DNS حالياً، حاول مرة أخرى' };
+  }
+}
+
 function resolveHost(hostHeader: string | undefined, rootDomain: string) {
   const host = (hostHeader || '').split(':')[0].toLowerCase();
   if (!host || host === rootDomain || host === `www.${rootDomain}` || host === `dash.${rootDomain}` || host.endsWith('.workers.dev')) {
@@ -123,7 +148,7 @@ app.get('/logo.png', () => new Response(getLogoBytes(), { headers: { 'Content-Ty
 app.get('/favicon.png', () => new Response(getLogoBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 app.get('/og-image.png', () => new Response(getOgImageBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 
-app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v11', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
+app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v12', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
 
 // Serve R2 Media files with long-lived edge cache
 app.get('/media/*', async (c) => {
@@ -351,14 +376,22 @@ app.put('/api/sites/:id', async (c) => {
 
   const body = await c.req.json<Partial<SiteRecord>>();
   const isPro = existing.plan === 'pro';
-  if (!isPro && body.custom_domain) return c.json({ error: 'ربط الدومين الخارجي متاح لباقة Pro فقط' }, 403);
+  const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
+  const cleanDomain = (body.custom_domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
+  if (!isPro && cleanDomain) return c.json({ error: 'ربط الدومين الخارجي متاح لباقة Pro فقط' }, 403);
+  if (isPro && cleanDomain) {
+    const dup = await c.env.DB.prepare('SELECT id FROM sites WHERE custom_domain = ? AND id != ?').bind(cleanDomain, siteId).first();
+    if (dup) return c.json({ error: 'هذا الدومين مرتبط بموقع آخر بالفعل' }, 409);
+    const dnsCheck = await verifyCustomDomainDns(cleanDomain, rootDomain);
+    if (!dnsCheck.ok) return c.json({ error: dnsCheck.error }, 400);
+  }
 
   await c.env.DB.prepare(
     'UPDATE sites SET title = ?, category = ?, whatsapp = ?, telegram_chat_id = ?, logo_url = ?, video_url = ?, links_json = ?, announcement = ?, hero_title = ?, hero_sub = ?, about_text = ?, custom_domain = ?, theme_json = ?, sections_json = ?, social_json = ? WHERE id = ? AND owner_id = ?'
   )
     .bind(
       body.title || '', body.category || 'store', body.whatsapp || '', body.telegram_chat_id || '', body.logo_url || '', body.video_url || '', body.links_json || '[]', isPro ? (body.announcement || '') : '',
-      body.hero_title || '', body.hero_sub || '', body.about_text || '', isPro ? (body.custom_domain || '').trim().toLowerCase() : '',
+      body.hero_title || '', body.hero_sub || '', body.about_text || '', isPro ? cleanDomain : '',
       body.theme_json || '{"color":"emerald","mode":"light","dir":"rtl"}',
       body.sections_json || '{"items":true,"about":true,"form":true}',
       body.social_json || '{}', siteId, user.sub
