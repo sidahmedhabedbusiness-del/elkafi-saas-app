@@ -10,13 +10,20 @@ export function renderAdminHtml(rootDomain: string): string {
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
     body{font-family:'Cairo',system-ui,sans-serif;}
-    .glass{background:rgba(255,255,255,0.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}
+    .glass{background:rgba(255,255,255,0.84);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}
+    .dark-ui{background:#09090b!important;color:#fafafa!important;}
+    .dark-ui .glass{background:rgba(24,24,27,0.88)!important;border-color:#27272a!important;color:#fafafa!important;}
+    .dark-ui .bg-white,.dark-ui .bg-neutral-100,.dark-ui .bg-neutral-100\/80{background:#18181b!important;color:#fafafa!important;}
+    .dark-ui input,.dark-ui select,.dark-ui textarea{background:#09090b!important;border-color:#3f3f46!important;color:#fafafa!important;}
+    .dark-ui .border-neutral-200,.dark-ui .border-neutral-300{border-color:#27272a!important;}
+    .dark-ui .text-neutral-500,.dark-ui .text-neutral-600{color:#a1a1aa!important;}
+    .dark-ui .brand-logo-wrap{background:rgba(255,255,255,0.95);border-radius:0.75rem;padding:2px 8px;}
   </style>
 </head>
 <body class="bg-neutral-50 text-neutral-950 min-h-screen overflow-x-hidden">
   <header class="glass border-b border-neutral-200 sticky top-0 z-20">
     <div class="px-4 py-3 flex items-center justify-between max-w-6xl mx-auto">
-      <a href="/" class="inline-flex items-center"><img src="/logo.png" alt="الكافي" class="h-10 w-auto object-contain" /></a>
+      <a href="/" class="brand-logo-wrap inline-flex items-center"><img src="/logo.png" alt="الكافي" class="h-9 w-auto object-contain" /></a>
       <a href="/" class="text-xs font-bold bg-neutral-950 text-white px-4 py-2 rounded-xl">العودة للمنصة</a>
     </div>
   </header>

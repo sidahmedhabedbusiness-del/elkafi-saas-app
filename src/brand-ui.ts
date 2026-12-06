@@ -46,7 +46,7 @@ export function renderPlatformFooter(socialsRaw: string | undefined, _rootDomain
     })
     .join('');
 
-  return `<footer class="border-t border-neutral-200 bg-white/80 backdrop-blur mt-10 pb-20 md:pb-6">
+  return `<footer id="platform-footer" class="border-t border-neutral-200 bg-white/80 backdrop-blur mt-10 pb-6">
     <div class="max-w-6xl mx-auto px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
       <a href="/" class="inline-flex items-center"><img src="/logo.png" alt="الكافي" class="h-9 w-auto object-contain" /></a>
       <div class="flex flex-wrap items-center justify-center gap-2">${linksHtml}</div>

@@ -23,14 +23,27 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    body{font-family:'Cairo',system-ui,sans-serif;}
-    .glass{background:rgba(255,255,255,0.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}
-    .dark-ui{background:#09090b;color:#fafafa;}
-    .dark-ui .glass{background:rgba(24,24,27,0.82);border-color:#27272a;color:#fafafa;}
-    .dark-ui .card{background:#18181b;border-color:#27272a;color:#fafafa;}
-    .dark-ui .inp{background:#09090b;border-color:#3f3f46;color:#fafafa;}
-    .dark-ui .muted{color:#a1a1aa;}
-    .dark-ui .soft-box{background:#18181b;border-color:#27272a;}
+    :root{--bg:#f8fafc;--surface:#ffffff;--soft:#f1f5f9;--border:#e2e8f0;--text:#09090b;--muted:#64748b;}
+    body{font-family:'Cairo',system-ui,sans-serif;background:var(--bg);color:var(--text);}
+    .glass{background:rgba(255,255,255,0.84);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}
+    .dark-ui{--bg:#09090b;--surface:#18181b;--soft:#27272a;--border:#27272a;--text:#fafafa;--muted:#a1a1aa;background:#09090b!important;color:#fafafa!important;}
+    .dark-ui .glass{background:rgba(24,24,27,0.88)!important;border-color:#27272a!important;color:#fafafa!important;}
+    .dark-ui .card,.dark-ui .soft-box{background:#18181b!important;border-color:#27272a!important;color:#fafafa!important;}
+    .dark-ui .inp,.dark-ui select,.dark-ui input,.dark-ui textarea{background:#09090b!important;border-color:#3f3f46!important;color:#fafafa!important;}
+    .dark-ui .inp::placeholder,.dark-ui input::placeholder,.dark-ui textarea::placeholder{color:#71717a!important;}
+    .dark-ui .muted,.dark-ui .text-neutral-500,.dark-ui .text-neutral-600{color:#a1a1aa!important;}
+    .dark-ui .bg-white,.dark-ui .bg-neutral-100,.dark-ui .bg-neutral-100\/70{background:#27272a!important;color:#fafafa!important;}
+    .dark-ui .border-neutral-200,.dark-ui .border-neutral-200\/80,.dark-ui .border-neutral-200\/60,.dark-ui .border-neutral-300{border-color:#27272a!important;}
+    .dark-ui .divide-neutral-200\/70 > :not([hidden]) ~ :not([hidden]){border-color:#27272a!important;}
+    .dark-ui .dtab:not(.dtab-on){color:#d4d4d8!important;}
+    .dark-ui .dtab:not(.dtab-on):hover{background:#27272a!important;color:#ffffff!important;}
+    .dark-ui .dtab-on{background:#fafafa!important;color:#09090b!important;}
+    .dark-ui .dtab-mob:not(.dtab-mob-on){color:#a1a1aa!important;}
+    .dark-ui .dtab-mob-on{color:#fafafa!important;}
+    .dark-ui .dtab-mob-on .mob-ind{background:#fafafa!important;}
+    .dark-ui .btn-primary{background:#fafafa!important;color:#09090b!important;}
+    .dark-ui .btn-primary:hover{background:#e4e4e7!important;}
+    .dark-ui .brand-logo-wrap{background:rgba(255,255,255,0.95);border-radius:0.75rem;padding:2px 8px;}
   </style>
 </head>
 <body class="bg-neutral-50 text-neutral-950 min-h-screen flex flex-col overflow-x-hidden transition-colors">
@@ -38,8 +51,8 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
 
   <header class="glass border-b border-neutral-200/80 sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
-      <a href="/" class="flex items-center shrink-0">
-        <img src="/logo.png" alt="الكافي" class="h-10 sm:h-11 w-auto object-contain" />
+      <a href="/" class="brand-logo-wrap flex items-center shrink-0">
+        <img src="/logo.png" alt="الكافي" class="h-9 sm:h-10 w-auto object-contain" />
       </a>
       <div class="flex items-center gap-1.5 sm:gap-2">
         <a href="/pricing" class="px-2.5 py-1.5 rounded-xl border border-neutral-200 text-xs font-bold hover:bg-neutral-100">الأسعار</a>
@@ -63,7 +76,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
     </div>
   </header>
 
-  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-6">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-6 pb-24 md:pb-8">
     <!-- PUBLIC LANDING + AUTH -->
     <section id="view-public" class="space-y-8">
       <div class="glass border border-neutral-200/80 rounded-3xl p-6 sm:p-10 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -210,7 +223,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
               <div class="sm:col-span-2"><label class="block text-xs font-semibold mb-1">الوصف المختصر</label><textarea id="ed-sub" rows="2" class="inp w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl"></textarea></div>
               <div class="sm:col-span-2"><label class="block text-xs font-semibold mb-1">نبذة عن المشروع</label><textarea id="ed-about" rows="2" class="inp w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl"></textarea></div>
             </div>
-            <button id="btn-save-content" class="bg-neutral-950 hover:bg-neutral-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm">حفظ المحتوى</button>
+            <button id="btn-save-content" class="btn-primary w-full sm:w-auto sm:px-8 py-3.5 bg-neutral-950 hover:bg-neutral-800 text-white font-bold rounded-xl text-sm transition">حفظ المحتوى</button>
           </div>
 
           <!-- Design & Pro Colors -->
@@ -233,19 +246,34 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
               <div><label class="block text-xs font-semibold mb-1">نمط الموقع</label><select id="ed-mode" class="inp w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white"><option value="light">نهاري فاتح</option><option value="dark">ليلي داكن</option></select></div>
               <div><label class="block text-xs font-semibold mb-1">اللغة والاتجاه</label><select id="ed-dir" class="inp w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white"><option value="rtl">العربية (RTL)</option><option value="ltr">الفرنسية (LTR)</option></select></div>
             </div>
-            <div class="space-y-2 pt-2 border-t border-neutral-200/60">
-              <label class="flex items-center justify-between p-3 rounded-xl border border-neutral-200"><span class="text-sm">قسم المنتجات / الخدمات</span><input id="sec-items" type="checkbox" class="w-4 h-4 accent-neutral-950" /></label>
-              <label class="flex items-center justify-between p-3 rounded-xl border border-neutral-200"><span class="text-sm">قسم نبذة عنّا</span><input id="sec-about" type="checkbox" class="w-4 h-4 accent-neutral-950" /></label>
-              <label class="flex items-center justify-between p-3 rounded-xl border border-neutral-200"><span class="text-sm">نموذج الطلب والحجز</span><input id="sec-form" type="checkbox" class="w-4 h-4 accent-neutral-950" /></label>
+            <div class="pt-2 space-y-2">
+              <span class="block text-xs font-bold muted text-neutral-500">أقسام الصفحة</span>
+              <div class="soft-box rounded-2xl border border-neutral-200 divide-y divide-neutral-200/70 overflow-hidden bg-white">
+                <label class="flex items-center justify-between px-4 py-3.5 cursor-pointer">
+                  <span class="text-sm font-semibold">قسم المنتجات / الخدمات</span>
+                  <span class="relative inline-flex items-center"><input id="sec-items" type="checkbox" class="sr-only peer" /><span class="w-11 h-6 bg-neutral-300 rounded-full peer-checked:bg-emerald-600 transition after:content-[''] after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:-translate-x-5"></span></span>
+                </label>
+                <label class="flex items-center justify-between px-4 py-3.5 cursor-pointer">
+                  <span class="text-sm font-semibold">قسم نبذة عنّا</span>
+                  <span class="relative inline-flex items-center"><input id="sec-about" type="checkbox" class="sr-only peer" /><span class="w-11 h-6 bg-neutral-300 rounded-full peer-checked:bg-emerald-600 transition after:content-[''] after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:-translate-x-5"></span></span>
+                </label>
+                <label class="flex items-center justify-between px-4 py-3.5 cursor-pointer">
+                  <span class="text-sm font-semibold">نموذج الطلب والحجز</span>
+                  <span class="relative inline-flex items-center"><input id="sec-form" type="checkbox" class="sr-only peer" /><span class="w-11 h-6 bg-neutral-300 rounded-full peer-checked:bg-emerald-600 transition after:content-[''] after:absolute after:top-0.5 after:right-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:-translate-x-5"></span></span>
+                </label>
+              </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-neutral-200/60">
-              <input id="soc-tt" type="text" dir="ltr" placeholder="TikTok" class="inp px-3 py-2 text-xs border border-neutral-300 rounded-xl" />
-              <input id="soc-ig" type="text" dir="ltr" placeholder="Instagram" class="inp px-3 py-2 text-xs border border-neutral-300 rounded-xl" />
-              <input id="soc-fb" type="text" dir="ltr" placeholder="Facebook" class="inp px-3 py-2 text-xs border border-neutral-300 rounded-xl" />
-              <input id="soc-yt" type="text" dir="ltr" placeholder="YouTube" class="inp px-3 py-2 text-xs border border-neutral-300 rounded-xl" />
-              <input id="soc-map" type="text" dir="ltr" placeholder="خرائط جوجل" class="inp sm:col-span-2 px-3 py-2 text-xs border border-neutral-300 rounded-xl" />
+            <div class="pt-2 space-y-2.5">
+              <span class="block text-xs font-bold muted text-neutral-500">روابط التواصل والخريطة</span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div class="flex items-center gap-2 px-3 py-2 rounded-xl border border-neutral-300 inp bg-white"><svg class="w-4 h-4 shrink-0 muted text-neutral-500" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg><input id="soc-tt" type="text" dir="ltr" placeholder="TikTok URL" class="flex-1 text-xs bg-transparent focus:outline-none min-w-0" /></div>
+                <div class="flex items-center gap-2 px-3 py-2 rounded-xl border border-neutral-300 inp bg-white"><svg class="w-4 h-4 shrink-0 muted text-neutral-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1"/></svg><input id="soc-ig" type="text" dir="ltr" placeholder="Instagram URL" class="flex-1 text-xs bg-transparent focus:outline-none min-w-0" /></div>
+                <div class="flex items-center gap-2 px-3 py-2 rounded-xl border border-neutral-300 inp bg-white"><svg class="w-4 h-4 shrink-0 muted text-neutral-500" viewBox="0 0 24 24" fill="currentColor"><path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.77l-.44 2.89h-2.33v6.99A10 10 0 0 0 22 12z"/></svg><input id="soc-fb" type="text" dir="ltr" placeholder="Facebook URL" class="flex-1 text-xs bg-transparent focus:outline-none min-w-0" /></div>
+                <div class="flex items-center gap-2 px-3 py-2 rounded-xl border border-neutral-300 inp bg-white"><svg class="w-4 h-4 shrink-0 muted text-neutral-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"/></svg><input id="soc-yt" type="text" dir="ltr" placeholder="YouTube URL" class="flex-1 text-xs bg-transparent focus:outline-none min-w-0" /></div>
+                <div class="sm:col-span-2 flex items-center gap-2 px-3 py-2 rounded-xl border border-neutral-300 inp bg-white"><svg class="w-4 h-4 shrink-0 muted text-neutral-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><input id="soc-map" type="text" dir="ltr" placeholder="رابط خرائط جوجل (Google Maps)" class="flex-1 text-xs bg-transparent focus:outline-none min-w-0" /></div>
+              </div>
             </div>
-            <button id="btn-save-design" class="bg-neutral-950 hover:bg-neutral-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm">حفظ التصميم</button>
+            <button id="btn-save-design" class="btn-primary w-full sm:w-auto sm:px-8 py-3.5 bg-neutral-950 hover:bg-neutral-800 text-white font-bold rounded-xl text-sm transition">حفظ التصميم</button>
           </div>
 
           <!-- Items -->
@@ -275,7 +303,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
             <div class="p-3 rounded-xl bg-neutral-100 border border-neutral-200 text-xs">أضف سجل <code>CNAME</code> في DNS دومينك يشير إلى <strong dir="ltr">customers.${rootDomain}</strong></div>
             <div class="flex flex-col sm:flex-row gap-2">
               <input id="ed-custom-domain" type="text" dir="ltr" placeholder="shop.mybrand.com" class="inp flex-1 px-3 py-2 text-sm border border-neutral-300 rounded-xl" />
-              <button id="btn-save-domain" class="bg-neutral-950 text-white font-bold px-5 py-2 rounded-xl text-xs">تحقق وحفظ</button>
+              <button id="btn-save-domain" class="btn-primary w-full sm:w-auto sm:px-6 py-3 bg-neutral-950 text-white font-bold rounded-xl text-xs transition">تحقق وحفظ</button>
             </div>
           </div>
 
@@ -302,16 +330,33 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
     </section>
   </main>
 
-  <!-- Mobile Bottom Navigation -->
-  <nav id="mobile-bottom-nav" class="hidden md:hidden fixed bottom-0 inset-x-0 z-30 glass border-t border-neutral-200/80 px-1 py-1.5">
-    <div class="grid grid-cols-5 gap-1 text-[10px] font-bold text-center">
-      <button data-dtab="content" class="dtab-mob py-1.5 rounded-xl flex flex-col items-center gap-0.5"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg><span>المحتوى</span></button>
-      <button data-dtab="design" class="dtab-mob py-1.5 rounded-xl flex flex-col items-center gap-0.5"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg><span>التصميم</span></button>
-      <button data-dtab="items" class="dtab-mob py-1.5 rounded-xl flex flex-col items-center gap-0.5"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><span>المنتجات</span></button>
-      <button data-dtab="leads" class="dtab-mob py-1.5 rounded-xl flex flex-col items-center gap-0.5"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/></svg><span>الطلبات</span></button>
-      <button data-dtab="support" class="dtab-mob py-1.5 rounded-xl flex flex-col items-center gap-0.5"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>الدعم</span></button>
+  <!-- Mobile Bottom Navigation (4 Core + More Sheet) -->
+  <nav id="mobile-bottom-nav" class="hidden md:hidden fixed bottom-0 inset-x-0 z-30 glass border-t border-neutral-200/80 px-2 pb-1.5 pt-1">
+    <div class="grid grid-cols-5 gap-1 text-[11px] font-bold text-center">
+      <button data-dtab="content" class="dtab-mob relative py-1.5 flex flex-col items-center gap-1"><span class="mob-ind hidden absolute -top-1 w-6 h-0.5 rounded-full bg-neutral-950"></span><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>المحتوى</span></button>
+      <button data-dtab="items" class="dtab-mob relative py-1.5 flex flex-col items-center gap-1"><span class="mob-ind hidden absolute -top-1 w-6 h-0.5 rounded-full bg-neutral-950"></span><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><span>المنتجات</span></button>
+      <button data-dtab="leads" class="dtab-mob relative py-1.5 flex flex-col items-center gap-1"><span class="mob-ind hidden absolute -top-1 w-6 h-0.5 rounded-full bg-neutral-950"></span><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg><span>الطلبات</span></button>
+      <button data-dtab="design" class="dtab-mob relative py-1.5 flex flex-col items-center gap-1"><span class="mob-ind hidden absolute -top-1 w-6 h-0.5 rounded-full bg-neutral-950"></span><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>التصميم</span></button>
+      <button id="btn-mob-more" type="button" class="dtab-mob relative py-1.5 flex flex-col items-center gap-1"><span class="mob-ind hidden absolute -top-1 w-6 h-0.5 rounded-full bg-neutral-950"></span><svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg><span>المزيد</span></button>
     </div>
   </nav>
+
+  <!-- Mobile More Bottom Sheet -->
+  <div id="more-sheet" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs items-end justify-center md:hidden">
+    <div id="more-sheet-card" class="card bg-white w-full rounded-t-3xl p-5 pb-7 space-y-3 shadow-2xl border-t border-neutral-200">
+      <div class="w-10 h-1 bg-neutral-300 rounded-full mx-auto mb-2"></div>
+      <div class="flex items-center justify-between pb-2 border-b border-neutral-200">
+        <span class="font-bold text-sm">خيارات إضافية</span>
+        <button id="btn-close-more" type="button" class="text-xs font-bold muted text-neutral-500 px-2 py-1">إغلاق</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 text-xs font-bold">
+        <button data-dtab="domain" class="more-dtab flex items-center gap-2.5 p-3.5 rounded-2xl border border-neutral-200 text-right"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg><span>الدومين الخارجي</span></button>
+        <button data-dtab="support" class="more-dtab flex items-center gap-2.5 p-3.5 rounded-2xl border border-neutral-200 text-right"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>الدعم المباشر</span></button>
+        <a href="/pricing" class="flex items-center gap-2.5 p-3.5 rounded-2xl border border-neutral-200 text-right"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>الأسعار والباقات</span></a>
+        <a href="/blog" class="flex items-center gap-2.5 p-3.5 rounded-2xl border border-neutral-200 text-right"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>المدونة</span></a>
+      </div>
+    </div>
+  </div>
 
   <!-- Create Site Modal -->
   <div id="create-modal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
@@ -361,7 +406,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
     <button id="btn-accept-cookies" class="px-4 py-2 rounded-xl bg-neutral-950 text-white font-bold shrink-0">موافق</button>
   </div>
 
-  <div id="toast" class="fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 bg-neutral-950 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg hidden"></div>
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-neutral-950 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl hidden whitespace-nowrap"></div>
 
   ${renderPlatformFooter(socialsRaw, rootDomain)}
 
@@ -400,7 +445,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
     function toast(msg, type = 'ok') {
       const el = document.getElementById('toast');
       el.textContent = msg;
-      el.className = 'fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-50 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg ' + (type === 'err' ? 'bg-rose-700' : 'bg-emerald-700');
+      el.className = 'fixed top-16 left-1/2 -translate-x-1/2 z-50 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-xl whitespace-nowrap ' + (type === 'err' ? 'bg-rose-700' : 'bg-emerald-700');
       el.classList.remove('hidden');
       setTimeout(() => el.classList.add('hidden'), 3000);
     }
@@ -451,21 +496,35 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
     document.getElementById('mode-login').onclick = () => setAuthMode('login');
     document.getElementById('mode-register').onclick = () => setAuthMode('register');
 
+    function closeMoreSheet() {
+      const sh = document.getElementById('more-sheet');
+      if (sh) { sh.classList.add('hidden'); sh.classList.remove('flex'); }
+    }
     function switchDtab(tab) {
       activeDtab = tab;
+      closeMoreSheet();
       document.querySelectorAll('.dpanel').forEach(p => p.classList.add('hidden'));
       document.getElementById('dpanel-' + tab).classList.remove('hidden');
       document.querySelectorAll('.dtab').forEach(b => {
         const on = b.dataset.dtab === tab;
-        b.className = 'dtab flex items-center ' + (b.dataset.dtab === 'leads' ? 'justify-between ' : 'gap-2.5 ') + 'px-3.5 py-2.5 rounded-xl text-xs font-bold text-right ' + (on ? 'bg-neutral-950 text-white' : 'text-neutral-600 hover:bg-neutral-100');
+        b.className = 'dtab flex items-center ' + (b.dataset.dtab === 'leads' ? 'justify-between ' : 'gap-2.5 ') + 'px-3.5 py-2.5 rounded-xl text-xs font-bold text-right transition ' + (on ? 'dtab-on bg-neutral-950 text-white' : 'text-neutral-600 hover:bg-neutral-100');
       });
+      const isMoreTab = (tab === 'domain' || tab === 'support');
       document.querySelectorAll('.dtab-mob').forEach(b => {
-        const on = b.dataset.dtab === tab;
-        b.className = 'dtab-mob py-1.5 rounded-xl flex flex-col items-center gap-0.5 ' + (on ? 'bg-neutral-950 text-white' : 'text-neutral-600');
+        const on = b.id === 'btn-mob-more' ? isMoreTab : (b.dataset.dtab === tab);
+        b.className = 'dtab-mob relative py-1.5 flex flex-col items-center gap-1 transition ' + (on ? 'dtab-mob-on text-neutral-950' : 'text-neutral-500');
+        const ind = b.querySelector('.mob-ind');
+        if (ind) ind.classList.toggle('hidden', !on);
       });
       if (tab === 'support') loadChat();
     }
-    document.querySelectorAll('.dtab, .dtab-mob').forEach(b => b.onclick = () => switchDtab(b.dataset.dtab));
+    document.querySelectorAll('.dtab, .dtab-mob[data-dtab], .more-dtab').forEach(b => b.onclick = () => switchDtab(b.dataset.dtab));
+    document.getElementById('btn-mob-more').onclick = () => {
+      const sh = document.getElementById('more-sheet');
+      sh.classList.remove('hidden'); sh.classList.add('flex');
+    };
+    document.getElementById('btn-close-more').onclick = closeMoreSheet;
+    document.getElementById('more-sheet').onclick = (e) => { if (e.target.id === 'more-sheet') closeMoreSheet(); };
 
     document.getElementById('auth-form').onsubmit = async (e) => {
       e.preventDefault();
@@ -530,6 +589,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
         document.getElementById('view-dash').classList.add('hidden');
         document.getElementById('notif-wrap').classList.add('hidden');
         document.getElementById('mobile-bottom-nav').classList.add('hidden');
+        document.getElementById('platform-footer')?.classList.remove('hidden');
         document.getElementById('auth-nav').innerHTML = '';
         return;
       }
@@ -549,6 +609,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
         document.getElementById('view-dash').classList.remove('hidden');
         document.getElementById('notif-wrap').classList.remove('hidden');
         document.getElementById('mobile-bottom-nav').classList.remove('hidden');
+        document.getElementById('platform-footer')?.classList.add('hidden');
         document.getElementById('auth-nav').innerHTML =
           (isAdmin ? '<a href="/admin" class="text-xs font-bold bg-neutral-950 text-white px-3 py-1.5 rounded-xl">الإدارة</a>' : '') +
           '<button id="btn-logout" class="text-xs font-bold text-rose-600 px-2.5 py-1.5 rounded-xl">خروج</button>';
@@ -709,7 +770,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
       a.download = site.subdomain + '-leads.csv'; a.click();
     };
 
-    async function saveSitePayload() {
+    async function saveSitePayload(includeDomain = false) {
       try {
         const themeObj = { color: selectedColor, mode: document.getElementById('ed-mode').value, dir: document.getElementById('ed-dir').value };
         if (customColorsUsed) {
@@ -718,33 +779,31 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
           themeObj.accentColor = document.getElementById('col-accent').value;
           themeObj.bgColor = document.getElementById('col-bg').value;
         }
-        const updated = await api('/api/sites/' + currentSiteId, {
-          method: 'PUT',
-          body: JSON.stringify({
-            category: document.getElementById('ed-category').value,
-            telegram_chat_id: document.getElementById('ed-tg').value.trim(),
-            video_url: document.getElementById('ed-video').value.trim(),
-            links_json: JSON.stringify(creatorLinks.filter(l => l.label && l.url)),
-            title: document.getElementById('ed-title').value.trim(),
-            whatsapp: document.getElementById('ed-wa').value.trim(),
-            logo_url: document.getElementById('ed-logo').value.trim(),
-            announcement: document.getElementById('ed-announcement').value.trim(),
-            hero_title: document.getElementById('ed-hero').value.trim(),
-            hero_sub: document.getElementById('ed-sub').value.trim(),
-            about_text: document.getElementById('ed-about').value.trim(),
-            custom_domain: document.getElementById('ed-custom-domain').value.trim().toLowerCase(),
-            theme_json: JSON.stringify(themeObj),
-            sections_json: JSON.stringify({ items: document.getElementById('sec-items').checked, about: document.getElementById('sec-about').checked, form: document.getElementById('sec-form').checked }),
-            social_json: JSON.stringify({ tiktok: document.getElementById('soc-tt').value.trim(), youtube: document.getElementById('soc-yt').value.trim(), facebook: document.getElementById('soc-fb').value.trim(), instagram: document.getElementById('soc-ig').value.trim(), maps: document.getElementById('soc-map').value.trim() })
-          })
-        });
+        const payload = {
+          category: document.getElementById('ed-category').value,
+          telegram_chat_id: document.getElementById('ed-tg').value.trim(),
+          video_url: document.getElementById('ed-video').value.trim(),
+          links_json: JSON.stringify(creatorLinks.filter(l => l.label && l.url)),
+          title: document.getElementById('ed-title').value.trim(),
+          whatsapp: document.getElementById('ed-wa').value.trim(),
+          logo_url: document.getElementById('ed-logo').value.trim(),
+          announcement: document.getElementById('ed-announcement').value.trim(),
+          hero_title: document.getElementById('ed-hero').value.trim(),
+          hero_sub: document.getElementById('ed-sub').value.trim(),
+          about_text: document.getElementById('ed-about').value.trim(),
+          theme_json: JSON.stringify(themeObj),
+          sections_json: JSON.stringify({ items: document.getElementById('sec-items').checked, about: document.getElementById('sec-about').checked, form: document.getElementById('sec-form').checked }),
+          social_json: JSON.stringify({ tiktok: document.getElementById('soc-tt').value.trim(), youtube: document.getElementById('soc-yt').value.trim(), facebook: document.getElementById('soc-fb').value.trim(), instagram: document.getElementById('soc-ig').value.trim(), maps: document.getElementById('soc-map').value.trim() })
+        };
+        if (includeDomain) payload.custom_domain = document.getElementById('ed-custom-domain').value.trim().toLowerCase();
+        const updated = await api('/api/sites/' + currentSiteId, { method: 'PUT', body: JSON.stringify(payload) });
         sites = sites.map(s => s.id === currentSiteId ? updated.site : s);
         renderSites(); toast('تم الحفظ بنجاح');
       } catch (err) { toast(err.message, 'err'); }
     }
-    document.getElementById('btn-save-content').onclick = saveSitePayload;
-    document.getElementById('btn-save-design').onclick = saveSitePayload;
-    document.getElementById('btn-save-domain').onclick = saveSitePayload;
+    document.getElementById('btn-save-content').onclick = () => saveSitePayload(false);
+    document.getElementById('btn-save-design').onclick = () => saveSitePayload(false);
+    document.getElementById('btn-save-domain').onclick = () => saveSitePayload(true);
 
     document.getElementById('btn-ai-fill').onclick = async () => {
       const btn = document.getElementById('btn-ai-fill'); btn.disabled = true;

@@ -149,7 +149,7 @@ app.get('/logo.png', () => new Response(getLogoBytes(), { headers: { 'Content-Ty
 app.get('/favicon.png', () => new Response(getLogoBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 app.get('/og-image.png', () => new Response(getOgImageBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 
-app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v13', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
+app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v14', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
 
 // Serve R2 Media files with long-lived edge cache
 app.get('/media/*', async (c) => {
@@ -372,19 +372,22 @@ app.post('/api/sites', async (c) => {
 app.put('/api/sites/:id', async (c) => {
   const user = c.get('user');
   const siteId = c.req.param('id');
-  const existing = await c.env.DB.prepare('SELECT plan FROM sites WHERE id = ? AND owner_id = ?').bind(siteId, user.sub).first<{ plan: string }>();
+  const existing = await c.env.DB.prepare('SELECT plan, custom_domain FROM sites WHERE id = ? AND owner_id = ?').bind(siteId, user.sub).first<{ plan: string; custom_domain?: string }>();
   if (!existing) return c.json({ error: 'Not found' }, 404);
 
   const body = await c.req.json<Partial<SiteRecord>>();
   const isPro = existing.plan === 'pro';
   const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
-  const cleanDomain = (body.custom_domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
-  if (!isPro && cleanDomain) return c.json({ error: 'ربط الدومين الخارجي متاح لباقة Pro فقط' }, 403);
-  if (isPro && cleanDomain) {
-    const dup = await c.env.DB.prepare('SELECT id FROM sites WHERE custom_domain = ? AND id != ?').bind(cleanDomain, siteId).first();
-    if (dup) return c.json({ error: 'هذا الدومين مرتبط بموقع آخر بالفعل' }, 409);
-    const dnsCheck = await verifyCustomDomainDns(cleanDomain, rootDomain);
-    if (!dnsCheck.ok) return c.json({ error: dnsCheck.error }, 400);
+  let cleanDomain = existing.custom_domain || '';
+  if (body.custom_domain !== undefined) {
+    cleanDomain = (body.custom_domain || '').trim().toLowerCase().replace(/^https?:\/\//, '').split('/')[0];
+    if (!isPro && cleanDomain) return c.json({ error: 'ربط الدومين الخارجي متاح لباقة Pro فقط' }, 403);
+    if (isPro && cleanDomain) {
+      const dup = await c.env.DB.prepare('SELECT id FROM sites WHERE custom_domain = ? AND id != ?').bind(cleanDomain, siteId).first();
+      if (dup) return c.json({ error: 'هذا الدومين مرتبط بموقع آخر بالفعل' }, 409);
+      const dnsCheck = await verifyCustomDomainDns(cleanDomain, rootDomain);
+      if (!dnsCheck.ok) return c.json({ error: dnsCheck.error }, 400);
+    }
   }
 
   await c.env.DB.prepare(
