@@ -4,19 +4,20 @@ export function renderAdminHtml(rootDomain: string): string {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>لوحة المطور الشاملة (Super Admin) — ${rootDomain}</title>
+  <title>الإدارة — الكافي (${rootDomain})</title>
+  <link rel="icon" type="image/png" href="/favicon.png" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <style>body{font-family:'Cairo',system-ui,sans-serif;}</style>
+  <style>
+    body{font-family:'Cairo',system-ui,sans-serif;}
+    .glass{background:rgba(255,255,255,0.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);}
+  </style>
 </head>
-<body class="bg-white text-neutral-950 min-h-screen overflow-x-hidden">
-  <header class="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-20">
-    <div class="px-4 py-3.5 flex items-center justify-between max-w-6xl mx-auto">
-      <div class="flex items-center gap-2.5">
-        <img src="/logo.png" alt="الكافي" class="h-9 w-auto object-contain" />
-        <div class="font-extrabold text-sm sm:text-base text-slate-900">لوحة المطور (Super Admin)</div>
-      </div>
-      <a href="/" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl transition">العودة للمنصة</a>
+<body class="bg-neutral-50 text-neutral-950 min-h-screen overflow-x-hidden">
+  <header class="glass border-b border-neutral-200 sticky top-0 z-20">
+    <div class="px-4 py-3 flex items-center justify-between max-w-6xl mx-auto">
+      <a href="/" class="inline-flex items-center"><img src="/logo.png" alt="الكافي" class="h-10 w-auto object-contain" /></a>
+      <a href="/" class="text-xs font-bold bg-neutral-950 text-white px-4 py-2 rounded-xl">العودة للمنصة</a>
     </div>
   </header>
 
@@ -24,117 +25,125 @@ export function renderAdminHtml(rootDomain: string): string {
     <div id="admin-err" class="hidden bg-rose-50 border border-rose-200 text-rose-700 p-4 rounded-2xl text-sm font-semibold"></div>
     <div id="admin-stats" class="grid grid-cols-2 sm:grid-cols-6 gap-3"></div>
 
-    <div class="flex gap-1.5 overflow-x-auto bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm">
-      <button data-atab="upgrades" class="atab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-neutral-950 text-white">طلبات الترقية</button>
-      <button data-atab="sites" class="atab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-600">إدارة المواقع</button>
-      <button data-atab="users" class="atab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-600">إدارة المستخدمين</button>
-      <button data-atab="blog" class="atab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-600">المدونة وSEO</button>
-      <button data-atab="settings" class="atab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-600">إعدادات المنصة</button>
+    <div class="flex gap-1.5 overflow-x-auto glass p-1.5 rounded-2xl border border-neutral-200 shadow-sm">
+      <button data-atab="upgrades" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-neutral-950 text-white">طلبات الترقية</button>
+      <button data-atab="support" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-neutral-600">الدعم والمحادثات</button>
+      <button data-atab="notifs" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-neutral-600">الإشعارات</button>
+      <button data-atab="sites" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-neutral-600">المواقع</button>
+      <button data-atab="users" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-neutral-600">المستخدمون</button>
+      <button data-atab="blog" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-neutral-600">المدونة وSEO</button>
+      <button data-atab="settings" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-neutral-600">الإعدادات</button>
     </div>
 
-    <section id="apanel-upgrades" class="apanel bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+    <section id="apanel-upgrades" class="apanel glass border border-neutral-200 rounded-2xl p-5 shadow-sm space-y-4">
       <h2 class="font-bold text-base">طلبات الترقية إلى باقة Pro</h2>
       <div id="admin-upgrades" class="space-y-3"></div>
     </section>
 
-    <section id="apanel-sites" class="apanel hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+    <section id="apanel-support" class="apanel hidden glass border border-neutral-200 rounded-2xl p-5 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-4">
+      <div class="md:col-span-4 space-y-2 border-b md:border-b-0 md:border-l border-neutral-200 pb-4 md:pb-0 md:pl-4">
+        <h2 class="font-bold text-sm">المحادثات</h2>
+        <div id="admin-threads" class="space-y-1.5 max-h-80 overflow-y-auto"></div>
+      </div>
+      <div class="md:col-span-8 flex flex-col justify-between space-y-3">
+        <div id="admin-chat-header" class="text-xs font-bold text-neutral-500">اختر محادثة للرد</div>
+        <div id="admin-chat-box" class="h-64 overflow-y-auto space-y-2 p-3 rounded-2xl bg-neutral-100/80 border border-neutral-200"></div>
+        <form id="admin-chat-form" class="flex gap-2">
+          <input id="admin-chat-in" type="text" required placeholder="اكتب ردك للمستخدم..." class="flex-1 px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white" />
+          <button type="submit" class="px-5 py-2 rounded-xl bg-neutral-950 text-white text-xs font-bold">إرسال</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="apanel-notifs" class="apanel hidden glass border border-neutral-200 rounded-2xl p-5 shadow-sm space-y-4">
+      <h2 class="font-bold text-base">إرسال إشعار للمستخدمين</h2>
+      <form id="notif-form" class="space-y-3 max-w-lg">
+        <select id="nf-target" class="w-full px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white font-bold">
+          <option value="all">إرسال لجميع المستخدمين</option>
+        </select>
+        <input id="nf-title" type="text" required placeholder="عنوان الإشعار" class="w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white" />
+        <textarea id="nf-body" rows="3" required placeholder="نص الإشعار..." class="w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white"></textarea>
+        <button type="submit" class="bg-neutral-950 text-white font-bold px-6 py-2.5 rounded-xl text-xs">إرسال الإشعار</button>
+      </form>
+    </section>
+
+    <section id="apanel-sites" class="apanel hidden glass border border-neutral-200 rounded-2xl p-5 shadow-sm space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <h2 class="font-bold text-base">جميع المواقع المسجلة</h2>
+        <h2 class="font-bold text-base">المواقع المسجلة</h2>
         <div class="flex gap-2 flex-1 max-w-md">
-          <input id="site-search" type="text" placeholder="ابحث بالاسم أو النطاق أو البريد..." class="flex-1 px-3 py-1.5 text-xs border border-slate-300 rounded-xl" />
-          <select id="site-filter" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-xl bg-white font-bold">
-            <option value="all">الكل</option><option value="pro">Pro</option><option value="free">Free</option><option value="inactive">موقوف</option>
-          </select>
+          <input id="site-search" type="text" placeholder="بحث..." class="flex-1 px-3 py-1.5 text-xs border border-neutral-300 rounded-xl bg-white" />
+          <select id="site-filter" class="px-2.5 py-1.5 text-xs border border-neutral-300 rounded-xl bg-white font-bold"><option value="all">الكل</option><option value="pro">Pro</option><option value="free">Free</option><option value="inactive">موقوف</option></select>
         </div>
       </div>
       <div id="admin-sites" class="space-y-3"></div>
     </section>
 
-    <section id="apanel-users" class="apanel hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+    <section id="apanel-users" class="apanel hidden glass border border-neutral-200 rounded-2xl p-5 shadow-sm space-y-4">
       <h2 class="font-bold text-base">المستخدمون المسجلون</h2>
       <div id="admin-users" class="space-y-3"></div>
     </section>
 
-    <section id="apanel-blog" class="apanel hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-        <div>
-          <h2 class="font-bold text-base">إدارة المدونة وملفات SEO / GEO</h2>
-          <p class="text-xs text-slate-500">المقالات تُضاف تلقائياً إلى Sitemap وllms.txt لظهورها في Google ومحركات الذكاء الاصطناعي</p>
-        </div>
+    <section id="apanel-blog" class="apanel hidden glass border border-neutral-200 rounded-2xl p-5 shadow-sm space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-neutral-200">
+        <h2 class="font-bold text-base">المدونة وSEO</h2>
         <div class="flex flex-wrap gap-2 text-xs font-bold">
-          <a href="/blog" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700">المدونة ↗</a>
-          <a href="/sitemap.xml" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800">sitemap.xml ↗</a>
-          <a href="/llms.txt" target="_blank" class="px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-800">llms.txt ↗</a>
-          <a href="/robots.txt" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700">robots.txt ↗</a>
+          <a href="/blog" target="_blank" class="px-3 py-1.5 rounded-lg bg-neutral-100">المدونة</a>
+          <a href="/sitemap.xml" target="_blank" class="px-3 py-1.5 rounded-lg bg-neutral-100">sitemap.xml</a>
+          <a href="/llms.txt" target="_blank" class="px-3 py-1.5 rounded-lg bg-neutral-100">llms.txt</a>
         </div>
       </div>
-
-      <div class="flex flex-col sm:flex-row gap-2 bg-indigo-50 p-3.5 rounded-2xl border border-indigo-200">
-        <input id="ai-blog-topic" type="text" placeholder="اكتب موضوع مقال (مثال: أفضل طرق تسويق المطاعم في نواكشوط)" class="flex-1 px-3 py-2 text-xs bg-white border border-indigo-200 rounded-xl" />
-        <button id="btn-ai-blog" class="bg-indigo-700 hover:bg-indigo-800 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap">كتابة مقال بالذكاء الاصطناعي ✨</button>
+      <div class="flex flex-col sm:flex-row gap-2 bg-neutral-100 p-3.5 rounded-2xl border border-neutral-200">
+        <input id="ai-blog-topic" type="text" placeholder="اكتب موضوع مقال..." class="flex-1 px-3 py-2 text-xs bg-white border border-neutral-300 rounded-xl" />
+        <button id="btn-ai-blog" class="bg-neutral-950 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap">كتابة بالذكاء الاصطناعي</button>
       </div>
-
-      <form id="blog-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl border border-slate-200">
-        <input id="bl-title" type="text" required placeholder="عنوان المقال" class="px-3 py-2 text-xs border border-slate-300 rounded-xl" />
-        <input id="bl-slug" type="text" required dir="ltr" placeholder="article-slug-en" class="px-3 py-2 text-xs border border-slate-300 rounded-xl" />
-        <input id="bl-keywords" type="text" placeholder="كلمات مفتاحية (SEO)" class="sm:col-span-2 px-3 py-2 text-xs border border-slate-300 rounded-xl" />
-        <input id="bl-excerpt" type="text" required placeholder="ملخص قصير للمقال" class="sm:col-span-2 px-3 py-2 text-xs border border-slate-300 rounded-xl" />
-        <textarea id="bl-content" rows="4" required placeholder="نص المقال الكامل..." class="sm:col-span-2 px-3 py-2 text-xs border border-slate-300 rounded-xl"></textarea>
+      <form id="blog-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl border border-neutral-200">
+        <input id="bl-title" type="text" required placeholder="عنوان المقال" class="px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white" />
+        <input id="bl-slug" type="text" required dir="ltr" placeholder="article-slug-en" class="px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white" />
+        <input id="bl-keywords" type="text" placeholder="كلمات مفتاحية" class="sm:col-span-2 px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white" />
+        <input id="bl-excerpt" type="text" required placeholder="ملخص قصير" class="sm:col-span-2 px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white" />
+        <textarea id="bl-content" rows="4" required placeholder="نص المقال..." class="sm:col-span-2 px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white"></textarea>
         <button type="submit" class="sm:col-span-2 bg-neutral-950 text-white font-bold py-2.5 rounded-xl text-xs">نشر المقال</button>
       </form>
-
       <div id="admin-posts" class="space-y-2.5"></div>
     </section>
 
-    <section id="apanel-settings" class="apanel hidden bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
-      <h2 class="font-bold text-base">حدود الخطة المجانية وإعدادات المنصة</h2>
+    <section id="apanel-settings" class="apanel hidden glass border border-neutral-200 rounded-2xl p-5 shadow-sm space-y-4">
+      <h2 class="font-bold text-base">إعدادات المنصة</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1">إعلان عام أعلى لوحة تحكم المشتركين</label><input id="set-banner" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
-        <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-600 mb-1">رمز تحقق Google Search Console (قيمة content في meta tag)</label><input id="set-gsc" type="text" dir="ltr" placeholder="مثال: abc123xyz..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">سعر باقة Pro</label><input id="set-price" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">رقم الدفع</label><input id="set-payphone" type="text" dir="ltr" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">أقصى مواقع للمجاني</label><input id="set-max-sites" type="number" min="1" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">أقصى عناصر للمجاني</label><input id="set-max-items" type="number" min="1" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
-        <div><label class="block text-xs font-semibold text-slate-600 mb-1">أقصى مرات AI للمجاني</label><input id="set-max-ai" type="number" min="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
+        <div class="sm:col-span-2"><label class="block text-xs font-semibold text-neutral-600 mb-1">إعلان عام</label><input id="set-banner" type="text" class="w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white" /></div>
+        <div class="sm:col-span-2"><label class="block text-xs font-semibold text-neutral-600 mb-1">رمز تحقق Google Search Console</label><input id="set-gsc" type="text" dir="ltr" class="w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white" /></div>
+        <div><label class="block text-xs font-semibold text-neutral-600 mb-1">سعر Pro</label><input id="set-price" type="text" class="w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white" /></div>
+        <div><label class="block text-xs font-semibold text-neutral-600 mb-1">رقم الدفع</label><input id="set-payphone" type="text" dir="ltr" class="w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white" /></div>
+        <div><label class="block text-xs font-semibold text-neutral-600 mb-1">أقصى مواقع للمجاني</label><input id="set-max-sites" type="number" min="1" class="w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white" /></div>
+        <div><label class="block text-xs font-semibold text-neutral-600 mb-1">أقصى عناصر للمجاني</label><input id="set-max-items" type="number" min="1" class="w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white" /></div>
+        <div><label class="block text-xs font-semibold text-neutral-600 mb-1">أقصى مرات AI للمجاني</label><input id="set-max-ai" type="number" min="0" class="w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white" /></div>
       </div>
-            <div class="pt-4 border-t border-slate-200 space-y-3">
-        <div class="flex items-center justify-between">
-          <h3 class="font-bold text-sm">روابط حسابات المنصة الرسمية (تيك توك، فيسبوك، واتساب...)</h3>
-          <button type="button" id="btn-add-psocial" class="text-xs font-bold bg-neutral-950 text-white px-3 py-1.5 rounded-lg">+ إضافة منصة</button>
-        </div>
+      <div class="pt-4 border-t border-neutral-200 space-y-3">
+        <div class="flex items-center justify-between"><h3 class="font-bold text-sm">روابط حسابات المنصة الرسمية</h3><button type="button" id="btn-add-psocial" class="text-xs font-bold bg-neutral-950 text-white px-3 py-1.5 rounded-lg">+ إضافة منصة</button></div>
         <div id="admin-psocials" class="space-y-2"></div>
       </div>
-      <button id="btn-save-settings" class="bg-neutral-950 hover:bg-neutral-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm">حفظ الإعدادات</button>
+      <button id="btn-save-settings" class="bg-neutral-950 text-white font-bold px-6 py-2.5 rounded-xl text-sm">حفظ الإعدادات</button>
     </section>
   </main>
 
-  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-lg hidden"></div>
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-emerald-700 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-lg hidden"></div>
 
   <script>
     const ROOT = '${rootDomain}';
-    let token = '', allSites = [];
-
-    let platformSocials = [];
-    function renderPlatformSocials() {
-      const wrap = document.getElementById('admin-psocials');
-      if (!wrap) return;
-      wrap.innerHTML = platformSocials.map((item, idx) =>
-        '<div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">' +
-          '<input type="text" value="' + (item.name || '').replace(/"/g, '&quot;') + '" oninput="platformSocials[' + idx + '].name=this.value" placeholder="اسم المنصة (مثلاً: تيك توك)" class="sm:col-span-4 px-3 py-2 text-xs border border-slate-300 rounded-xl" />' +
-          '<input type="text" dir="ltr" value="' + (item.url || '').replace(/"/g, '&quot;') + '" oninput="platformSocials[' + idx + '].url=this.value" placeholder="https://..." class="sm:col-span-7 px-3 py-2 text-xs border border-slate-300 rounded-xl" />' +
-          '<button type="button" onclick="platformSocials.splice(' + idx + ',1);renderPlatformSocials()" class="text-rose-600 text-xs font-bold">حذف</button>' +
-        '</div>'
-      ).join('') || '<div class="text-xs text-slate-400">لا توجد روابط مضافة</div>';
-    }
-    document.getElementById('btn-add-psocial').onclick = () => { platformSocials.push({ name: '', url: '' }); renderPlatformSocials(); };
-
+    let token = '', allSites = [], platformSocials = [], activeChatUserId = '';
     try { token = localStorage.getItem('elkafi_token') || ''; } catch {}
-    function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 2600); }
+    function toast(msg, type = 'ok') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'fixed bottom-4 left-1/2 -translate-x-1/2 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-lg ' + (type === 'err' ? 'bg-rose-700' : 'bg-emerald-700');
+      el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 2600);
+    }
 
     document.querySelectorAll('.atab').forEach(b => b.onclick = () => {
       document.querySelectorAll('.apanel').forEach(p => p.classList.add('hidden'));
       document.getElementById('apanel-' + b.dataset.atab).classList.remove('hidden');
-      document.querySelectorAll('.atab').forEach(x => { x.className = 'atab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap ' + (x === b ? 'bg-neutral-950 text-white' : 'text-neutral-600'); });
+      document.querySelectorAll('.atab').forEach(x => { x.className = 'atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap ' + (x === b ? 'bg-neutral-950 text-white' : 'text-neutral-600'); });
+      if (b.dataset.atab === 'support') loadSupportThreads();
     });
 
     async function api(path, opts = {}) {
@@ -142,19 +151,63 @@ export function renderAdminHtml(rootDomain: string): string {
       if (token) headers['Authorization'] = 'Bearer ' + token;
       const res = await fetch(path, { ...opts, headers });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'غير مصرح لك بالوصول');
+      if (!res.ok) throw new Error(data.error || 'غير مصرح');
       return data;
     }
+
+    function renderPlatformSocials() {
+      const wrap = document.getElementById('admin-psocials'); if (!wrap) return;
+      wrap.innerHTML = platformSocials.map((item, idx) =>
+        '<div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">' +
+          '<input type="text" value="' + (item.name || '').replace(/"/g, '&quot;') + '" oninput="platformSocials[' + idx + '].name=this.value" placeholder="اسم المنصة" class="sm:col-span-4 px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white" />' +
+          '<input type="text" dir="ltr" value="' + (item.url || '').replace(/"/g, '&quot;') + '" oninput="platformSocials[' + idx + '].url=this.value" placeholder="https://..." class="sm:col-span-7 px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white" />' +
+          '<button type="button" onclick="platformSocials.splice(' + idx + ',1);renderPlatformSocials()" class="text-rose-600 text-xs font-bold">حذف</button>' +
+        '</div>'
+      ).join('');
+    }
+    document.getElementById('btn-add-psocial').onclick = () => { platformSocials.push({ name: '', url: '' }); renderPlatformSocials(); };
+
+    async function loadSupportThreads() {
+      const data = await api('/api/admin/support');
+      document.getElementById('admin-threads').innerHTML = (data.threads || []).map(t =>
+        '<button onclick="openAdminChat(\\'' + t.user_id + '\\', \\'' + t.email + '\\')" class="w-full text-right p-2.5 rounded-xl border border-neutral-200 text-xs hover:bg-neutral-100 ' + (activeChatUserId === t.user_id ? 'bg-neutral-950 text-white' : 'bg-white') + '"><div class="font-bold truncate">' + t.name + '</div><div class="opacity-70 truncate">' + t.email + '</div></button>'
+      ).join('') || '<div class="text-xs text-neutral-400">لا توجد محادثات</div>';
+    }
+    window.openAdminChat = async (uid, email) => {
+      activeChatUserId = uid;
+      document.getElementById('admin-chat-header').textContent = 'المحادثة مع: ' + email;
+      loadSupportThreads();
+      const data = await api('/api/admin/support/' + uid);
+      const box = document.getElementById('admin-chat-box');
+      box.innerHTML = (data.messages || []).map(m =>
+        '<div class="flex ' + (m.sender === 'admin' ? 'justify-start' : 'justify-end') + '"><div class="max-w-[80%] px-3 py-2 rounded-2xl text-xs ' + (m.sender === 'admin' ? 'bg-neutral-950 text-white' : 'bg-white border border-neutral-200') + '">' + m.message + '</div></div>'
+      ).join('');
+      box.scrollTop = box.scrollHeight;
+    };
+    document.getElementById('admin-chat-form').onsubmit = async (e) => {
+      e.preventDefault();
+      if (!activeChatUserId) { toast('اختر محادثة أولاً', 'err'); return; }
+      const inp = document.getElementById('admin-chat-in');
+      await api('/api/admin/support/' + activeChatUserId, { method: 'POST', body: JSON.stringify({ message: inp.value.trim() }) });
+      inp.value = '';
+      openAdminChat(activeChatUserId, document.getElementById('admin-chat-header').textContent.replace('المحادثة مع: ', ''));
+    };
+
+    document.getElementById('notif-form').onsubmit = async (e) => {
+      e.preventDefault();
+      await api('/api/admin/notifications', { method: 'POST', body: JSON.stringify({ user_id: document.getElementById('nf-target').value, title: document.getElementById('nf-title').value.trim(), body: document.getElementById('nf-body').value.trim() }) });
+      e.target.reset(); toast('تم إرسال الإشعار بنجاح');
+    };
 
     function renderSitesList() {
       const q = (document.getElementById('site-search').value || '').toLowerCase(), f = document.getElementById('site-filter').value;
       const filtered = allSites.filter(s => (!q || s.title.toLowerCase().includes(q) || s.subdomain.toLowerCase().includes(q) || s.owner_email.toLowerCase().includes(q)) && (f === 'all' || (f === 'pro' && s.plan === 'pro') || (f === 'free' && s.plan !== 'pro') || (f === 'inactive' && !s.is_active)));
       document.getElementById('admin-sites').innerHTML = filtered.map(s =>
-        '<div class="p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">' +
-          '<div><div class="font-bold text-sm">' + s.title + ' <span class="text-xs text-slate-500" dir="ltr">(' + s.subdomain + '.' + ROOT + ')</span></div><div class="text-xs text-slate-500 mt-0.5">المالك: ' + s.owner_email + ' • الزيارات: <strong>' + (s.views_count || 0) + '</strong> • الباقة: <strong>' + s.plan + '</strong></div></div>' +
-          '<div class="flex flex-wrap items-center gap-2"><button onclick="togglePlan(\\'' + s.id + '\\', \\'' + (s.plan === 'pro' ? 'free' : 'pro') + '\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-100 text-amber-800">' + (s.plan === 'pro' ? 'تحويل لمجاني' : 'ترقية إلى Pro') + '</button><button onclick="toggleActive(\\'' + s.id + '\\', ' + (s.is_active ? 0 : 1) + ')" class="text-xs font-bold px-3 py-1.5 rounded-lg ' + (s.is_active ? 'bg-slate-100 text-slate-700' : 'bg-emerald-100 text-emerald-700') + '">' + (s.is_active ? 'إيقاف' : 'تفعيل') + '</button><button onclick="deleteSite(\\'' + s.id + '\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700">حذف</button></div>' +
+        '<div class="p-4 rounded-xl border border-neutral-200 bg-white flex flex-wrap items-center justify-between gap-3">' +
+          '<div><div class="font-bold text-sm">' + s.title + ' <span class="text-xs text-neutral-500" dir="ltr">(' + s.subdomain + '.' + ROOT + ')</span></div><div class="text-xs text-neutral-500 mt-0.5">' + s.owner_email + ' • الزيارات: <strong>' + (s.views_count || 0) + '</strong> • <strong>' + s.plan + '</strong></div></div>' +
+          '<div class="flex flex-wrap gap-2"><button onclick="togglePlan(\\'' + s.id + '\\', \\'' + (s.plan === 'pro' ? 'free' : 'pro') + '\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-neutral-100">' + (s.plan === 'pro' ? 'تحويل لمجاني' : 'ترقية Pro') + '</button><button onclick="toggleActive(\\'' + s.id + '\\', ' + (s.is_active ? 0 : 1) + ')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-neutral-100">' + (s.is_active ? 'إيقاف' : 'تفعيل') + '</button><button onclick="deleteSite(\\'' + s.id + '\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700">حذف</button></div>' +
         '</div>'
-      ).join('') || '<div class="text-sm text-slate-400">لا توجد نتائج.</div>';
+      ).join('') || '<div class="text-sm text-neutral-400">لا توجد نتائج.</div>';
     }
     document.getElementById('site-search').oninput = renderSitesList; document.getElementById('site-filter').onchange = renderSitesList;
 
@@ -166,23 +219,25 @@ export function renderAdminHtml(rootDomain: string): string {
         document.getElementById('admin-stats').innerHTML = [
           { label: 'المستخدمون', val: data.stats.users }, { label: 'المواقع', val: data.stats.sites },
           { label: 'الزيارات', val: data.stats.totalViews }, { label: 'الطلبات', val: data.stats.leads },
-          { label: 'باقة Pro', val: data.stats.proSites }, { label: 'طلبات ترقية', val: data.stats.pendingUpgrades }
-        ].map(s => '<div class="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm"><div class="text-[11px] text-slate-500">' + s.label + '</div><div class="text-xl font-extrabold text-emerald-700 mt-0.5">' + s.val + '</div></div>').join('');
+          { label: 'Pro', val: data.stats.proSites }, { label: 'طلبات ترقية', val: data.stats.pendingUpgrades }
+        ].map(s => '<div class="glass border border-neutral-200 rounded-2xl p-3.5"><div class="text-[11px] text-neutral-500">' + s.label + '</div><div class="text-xl font-extrabold mt-0.5">' + s.val + '</div></div>').join('');
 
         document.getElementById('admin-upgrades').innerHTML = (data.upgrades || []).map(u =>
-          '<div class="p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3"><div class="text-xs space-y-1"><div class="font-bold text-sm">' + u.site_title + ' <span dir="ltr">(' + u.subdomain + '.' + ROOT + ')</span></div><div>المستخدم: ' + u.user_email + ' • الهاتف: <span dir="ltr">' + u.phone + '</span></div><div>الدفع: <strong>' + u.payment_method + '</strong> • المرجع: <strong>' + u.transaction_ref + '</strong></div></div>' +
-          (u.status === 'pending' ? '<div class="flex gap-2"><button onclick="handleUpgrade(\\'' + u.id + '\\', \\'approved\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-neutral-950 text-white">موافقة Pro</button><button onclick="handleUpgrade(\\'' + u.id + '\\', \\'rejected\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700">رفض</button></div>' : '<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100">' + u.status + '</span>') + '</div>'
-        ).join('') || '<div class="text-sm text-slate-400">لا توجد طلبات ترقية.</div>';
+          '<div class="p-4 rounded-xl border border-neutral-200 bg-white flex flex-wrap items-center justify-between gap-3"><div class="text-xs space-y-1"><div class="font-bold text-sm">' + u.site_title + ' <span dir="ltr">(' + u.subdomain + '.' + ROOT + ')</span></div><div>' + u.user_email + ' • <span dir="ltr">' + u.phone + '</span></div><div>' + u.payment_method + ' • ' + u.transaction_ref + '</div></div>' +
+          (u.status === 'pending' ? '<div class="flex gap-2"><button onclick="handleUpgrade(\\'' + u.id + '\\', \\'approved\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-700 text-white">موافقة Pro</button><button onclick="handleUpgrade(\\'' + u.id + '\\', \\'rejected\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700">رفض</button></div>' : '<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-neutral-100">' + u.status + '</span>') + '</div>'
+        ).join('') || '<div class="text-sm text-neutral-400">لا توجد طلبات ترقية.</div>';
 
         renderSitesList();
+        const nfSel = document.getElementById('nf-target');
+        nfSel.innerHTML = '<option value="all">جميع المستخدمين</option>' + (data.users || []).map(u => '<option value="' + u.id + '">' + u.name + ' (' + u.email + ')</option>').join('');
 
         document.getElementById('admin-users').innerHTML = (data.users || []).map(u =>
-          '<div class="p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs"><div><div class="font-bold text-sm">' + u.name + '</div><div class="text-slate-500">' + u.email + ' • المواقع: <strong>' + u.site_count + '</strong></div></div><div class="flex gap-2"><button onclick="upgradeUserSites(\\'' + u.id + '\\')" class="px-3 py-1.5 rounded-lg bg-amber-100 text-amber-800 font-bold">ترقية مواقعه Pro</button><button onclick="banUser(\\'' + u.id + '\\', ' + (u.is_banned ? 0 : 1) + ')" class="px-3 py-1.5 rounded-lg font-bold ' + (u.is_banned ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700') + '">' + (u.is_banned ? 'فك الحظر' : 'حظر') + '</button></div></div>'
+          '<div class="p-4 rounded-xl border border-neutral-200 bg-white flex flex-wrap items-center justify-between gap-3 text-xs"><div><div class="font-bold text-sm">' + u.name + ' <span class="text-[11px] px-2 py-0.5 rounded-full bg-neutral-100">' + (u.plan === 'pro' ? 'Pro' : 'Free') + '</span></div><div class="text-neutral-500">' + u.email + ' • المواقع: ' + u.site_count + '</div></div><div class="flex gap-2"><button onclick="upgradeUserSites(\\'' + u.id + '\\', \\'' + (u.plan === 'pro' ? 'free' : 'pro') + '\\')" class="px-3 py-1.5 rounded-lg bg-neutral-100 font-bold">' + (u.plan === 'pro' ? 'تحويل لمجاني' : 'ترقية Pro') + '</button><button onclick="banUser(\\'' + u.id + '\\', ' + (u.is_banned ? 0 : 1) + ')" class="px-3 py-1.5 rounded-lg font-bold ' + (u.is_banned ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700') + '">' + (u.is_banned ? 'فك الحظر' : 'حظر') + '</button></div></div>'
         ).join('');
 
         document.getElementById('admin-posts').innerHTML = (data.posts || []).map(p =>
-          '<div class="p-3.5 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs"><div><a href="/blog/' + p.slug + '" target="_blank" class="font-bold text-sm text-emerald-800 hover:underline">' + p.title + '</a><div class="text-slate-500" dir="ltr">/blog/' + p.slug + '</div></div><button onclick="deletePost(\\'' + p.id + '\\')" class="px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700 font-bold">حذف</button></div>'
-        ).join('') || '<div class="text-xs text-slate-400">لا توجد مقالات بعد.</div>';
+          '<div class="p-3.5 rounded-xl border border-neutral-200 bg-white flex flex-wrap items-center justify-between gap-2 text-xs"><div><a href="/blog/' + p.slug + '" target="_blank" class="font-bold text-sm hover:underline">' + p.title + '</a></div><button onclick="deletePost(\\'' + p.id + '\\')" class="px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700 font-bold">حذف</button></div>'
+        ).join('') || '<div class="text-xs text-neutral-400">لا توجد مقالات.</div>';
 
         const s = data.settings || {};
         document.getElementById('set-banner').value = s.global_banner || '';
@@ -195,7 +250,7 @@ export function renderAdminHtml(rootDomain: string): string {
         try { platformSocials = JSON.parse(s.platform_socials || '[]'); } catch { platformSocials = []; }
         if (!Array.isArray(platformSocials) || !platformSocials.length) platformSocials = [{name:'تيك توك',url:'https://tiktok.com/@elkafi.app'},{name:'فيسبوك',url:'https://www.facebook.com/share/1DfHX5m6Pq/'},{name:'واتساب',url:'https://wa.me/message/QFMIRO5HVSGTN1'}];
         renderPlatformSocials();
-      } catch (e) { err.textContent = e.message + ' — سجّل الدخول أولاً بالبريد الإداري.'; err.classList.remove('hidden'); }
+      } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); }
     }
 
     window.togglePlan = async (id, plan) => { await api('/api/admin/sites/' + id, { method: 'PATCH', body: JSON.stringify({ plan }) }); toast('تم التحديث'); loadAdmin(); };
@@ -203,31 +258,23 @@ export function renderAdminHtml(rootDomain: string): string {
     window.deleteSite = async (id) => { await api('/api/admin/sites/' + id, { method: 'DELETE' }); toast('تم الحذف'); loadAdmin(); };
     window.handleUpgrade = async (id, status) => { await api('/api/admin/upgrades/' + id, { method: 'PATCH', body: JSON.stringify({ status }) }); toast('تمت المعالجة'); loadAdmin(); };
     window.banUser = async (id, is_banned) => { await api('/api/admin/users/' + id, { method: 'PATCH', body: JSON.stringify({ is_banned }) }); toast('تم التحديث'); loadAdmin(); };
-    window.upgradeUserSites = async (id, plan) => { await api('/api/admin/users/' + id + '/upgrade-all', { method: 'POST', body: JSON.stringify({ plan }) }); toast('تم تحديث باقة المستخدم وكل مواقعه'); loadAdmin(); };
-    window.deletePost = async (id) => { await api('/api/admin/blog/' + id, { method: 'DELETE' }); toast('تم حذف المقال'); loadAdmin(); };
+    window.upgradeUserSites = async (id, plan) => { await api('/api/admin/users/' + id + '/upgrade-all', { method: 'POST', body: JSON.stringify({ plan }) }); toast('تم التحديث'); loadAdmin(); };
+    window.deletePost = async (id) => { await api('/api/admin/blog/' + id, { method: 'DELETE' }); toast('تم الحذف'); loadAdmin(); };
 
     document.getElementById('btn-ai-blog').onclick = async () => {
-      const topic = document.getElementById('ai-blog-topic').value.trim();
-      if (!topic) { toast('اكتب موضوع المقال أولاً'); return; }
-      const btn = document.getElementById('btn-ai-blog'); btn.disabled = true; btn.textContent = 'جارٍ الكتابة...';
-      try {
-        await api('/api/admin/blog/ai', { method: 'POST', body: JSON.stringify({ topic }) });
-        document.getElementById('ai-blog-topic').value = '';
-        toast('تم توليد ونشر المقال بنجاح ✨'); loadAdmin();
-      } catch (e) { toast(e.message); } finally { btn.disabled = false; btn.textContent = 'كتابة مقال بالذكاء الاصطناعي ✨'; }
+      const topic = document.getElementById('ai-blog-topic').value.trim(); if (!topic) return;
+      const btn = document.getElementById('btn-ai-blog'); btn.disabled = true;
+      try { await api('/api/admin/blog/ai', { method: 'POST', body: JSON.stringify({ topic }) }); document.getElementById('ai-blog-topic').value = ''; toast('تم نشر المقال'); loadAdmin(); }
+      catch (e) { toast(e.message, 'err'); } finally { btn.disabled = false; }
     };
-
     document.getElementById('blog-form').onsubmit = async (e) => {
       e.preventDefault();
-      try {
-        await api('/api/admin/blog', { method: 'POST', body: JSON.stringify({ title: document.getElementById('bl-title').value.trim(), slug: document.getElementById('bl-slug').value.trim(), keywords: document.getElementById('bl-keywords').value.trim(), excerpt: document.getElementById('bl-excerpt').value.trim(), content: document.getElementById('bl-content').value.trim() }) });
-        e.target.reset(); toast('تم نشر المقال'); loadAdmin();
-      } catch (err) { toast(err.message); }
+      try { await api('/api/admin/blog', { method: 'POST', body: JSON.stringify({ title: document.getElementById('bl-title').value.trim(), slug: document.getElementById('bl-slug').value.trim(), keywords: document.getElementById('bl-keywords').value.trim(), excerpt: document.getElementById('bl-excerpt').value.trim(), content: document.getElementById('bl-content').value.trim() }) }); e.target.reset(); toast('تم النشر'); loadAdmin(); }
+      catch (err) { toast(err.message, 'err'); }
     };
-
     document.getElementById('btn-save-settings').onclick = async () => {
       await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify({ global_banner: document.getElementById('set-banner').value.trim(), google_site_verification: document.getElementById('set-gsc').value.trim(), pro_price_mru: document.getElementById('set-price').value.trim(), payment_phone: document.getElementById('set-payphone').value.trim(), free_max_sites: document.getElementById('set-max-sites').value.trim(), free_max_items: document.getElementById('set-max-items').value.trim(), free_max_ai: document.getElementById('set-max-ai').value.trim(), platform_socials: JSON.stringify(platformSocials.filter(x => x.name && x.url)) }) });
-      toast('تم حفظ الإعدادات');
+      toast('تم الحفظ');
     };
     loadAdmin();
   </script>

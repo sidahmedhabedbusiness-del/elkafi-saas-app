@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { renderAdminHtml } from './admin-html';
+import { renderLegalHtml } from './legal-html';
 import { getLogoBytes, getOgImageBytes } from './brand-assets';
 import { DEFAULT_PLATFORM_SOCIALS } from './brand-ui';
 import { BlogPost, renderBlogListHtml, renderBlogPostHtml } from './blog-html';
@@ -148,7 +149,7 @@ app.get('/logo.png', () => new Response(getLogoBytes(), { headers: { 'Content-Ty
 app.get('/favicon.png', () => new Response(getLogoBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 app.get('/og-image.png', () => new Response(getOgImageBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 
-app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v12', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
+app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v13', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
 
 // Serve R2 Media files with long-lived edge cache
 app.get('/media/*', async (c) => {
@@ -204,7 +205,7 @@ app.post('/api/auth/login', async (c) => {
   return c.json({ token: await signJwt({ sub: user.id, email: user.email, name: user.name }, c.env.JWT_SECRET || 'dev-secret') });
 });
 
-for (const path of ['/api/sites/*', '/api/sites', '/api/ai/*', '/api/upgrades']) {
+for (const path of ['/api/sites/*', '/api/sites', '/api/ai/*', '/api/upgrades', '/api/notifications/*', '/api/notifications', '/api/support']) {
   app.use(path, async (c, next) => {
     const user = await getUserFromRequest(c);
     if (!user) return c.json({ error: 'Unauthorized' }, 401);
@@ -619,6 +620,8 @@ app.get('/sitemap.xml', async (c) => {
     `<url><loc>https://${rootDomain}/</loc><priority>1.0</priority></url>`,
     `<url><loc>https://${rootDomain}/pricing</loc><priority>0.95</priority></url>`,
     `<url><loc>https://${rootDomain}/blog</loc><priority>0.9</priority></url>`,
+    `<url><loc>https://${rootDomain}/privacy</loc><priority>0.5</priority></url>`,
+    `<url><loc>https://${rootDomain}/terms</loc><priority>0.5</priority></url>`,
     ...posts.map((p) => `<url><loc>https://${rootDomain}/blog/${p.slug}</loc><lastmod>${(p.created_at || '').slice(0, 10)}</lastmod><priority>0.8</priority></url>`),
     ...sites.map((st) => `<url><loc>https://${st.plan === 'pro' && st.custom_domain ? st.custom_domain : st.subdomain + '.' + rootDomain}/</loc><priority>0.7</priority></url>`),
   ];
@@ -646,6 +649,78 @@ app.get('/llms.txt', async (c) => {
     ...posts.map((p) => `- [${p.title}](https://${rootDomain}/blog/${p.slug}): ${p.excerpt}`),
   ];
   return c.text(lines.join('\n'), 200, { 'Content-Type': 'text/plain; charset=utf-8' });
+});
+
+
+// User Notifications & Live Support Chat
+app.get('/api/notifications', async (c) => {
+  const user = c.get('user');
+  const { results } = await c.env.DB.prepare("SELECT * FROM notifications WHERE user_id = ? OR user_id = 'all' ORDER BY created_at DESC LIMIT 30").bind(user.sub).all();
+  return c.json({ notifications: results });
+});
+
+app.post('/api/notifications/read', async (c) => {
+  const user = c.get('user');
+  await c.env.DB.prepare('UPDATE notifications SET is_read = 1 WHERE user_id = ?').bind(user.sub).run();
+  return c.json({ ok: true });
+});
+
+app.get('/api/support', async (c) => {
+  const user = c.get('user');
+  const { results } = await c.env.DB.prepare('SELECT * FROM support_messages WHERE user_id = ? ORDER BY created_at ASC LIMIT 100').bind(user.sub).all();
+  return c.json({ messages: results });
+});
+
+app.post('/api/support', async (c) => {
+  const user = c.get('user');
+  const { message } = await c.req.json<{ message?: string }>();
+  if (!message?.trim()) return c.json({ error: 'أدخل رسالة' }, 400);
+  await c.env.DB.prepare("INSERT INTO support_messages (id, user_id, sender, message) VALUES (?, ?, 'user', ?)")
+    .bind(crypto.randomUUID(), user.sub, message.trim().slice(0, 1000)).run();
+  if (c.env.ADMIN_TELEGRAM_ID && c.env.TELEGRAM_BOT_TOKEN) {
+    c.executionCtx.waitUntil(sendTelegramMessage(c.env.TELEGRAM_BOT_TOKEN, c.env.ADMIN_TELEGRAM_ID, `💬 رسالة دعم جديدة من ${user.email}:\n${message.trim()}`));
+  }
+  return c.json({ ok: true });
+});
+
+// Admin Notifications & Support
+app.post('/api/admin/notifications', async (c) => {
+  const { user_id, title, body } = await c.req.json<{ user_id?: string; title?: string; body?: string }>();
+  if (!title || !body) return c.json({ error: 'أكمل العنوان والنص' }, 400);
+  await c.env.DB.prepare('INSERT INTO notifications (id, user_id, title, body) VALUES (?, ?, ?, ?)')
+    .bind(crypto.randomUUID(), user_id || 'all', title.trim(), body.trim()).run();
+  return c.json({ ok: true });
+});
+
+app.get('/api/admin/support', async (c) => {
+  const { results } = await c.env.DB.prepare('SELECT DISTINCT m.user_id, u.name, u.email FROM support_messages m JOIN users u ON m.user_id = u.id ORDER BY m.created_at DESC').all();
+  return c.json({ threads: results });
+});
+
+app.get('/api/admin/support/:userId', async (c) => {
+  const { results } = await c.env.DB.prepare('SELECT * FROM support_messages WHERE user_id = ? ORDER BY created_at ASC LIMIT 100').bind(c.req.param('userId')).all();
+  return c.json({ messages: results });
+});
+
+app.post('/api/admin/support/:userId', async (c) => {
+  const { message } = await c.req.json<{ message?: string }>();
+  if (!message?.trim()) return c.json({ error: 'أدخل الرد' }, 400);
+  await c.env.DB.prepare("INSERT INTO support_messages (id, user_id, sender, message) VALUES (?, ?, 'admin', ?)")
+    .bind(crypto.randomUUID(), c.req.param('userId'), message.trim().slice(0, 1000)).run();
+  return c.json({ ok: true });
+});
+
+// Legal Pages (Privacy & Terms)
+app.get('/privacy', async (c) => {
+  const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
+  const st = await getPlatformSettings(c.env.DB);
+  return c.html(renderLegalHtml('privacy', rootDomain, st.platform_socials || ''));
+});
+
+app.get('/terms', async (c) => {
+  const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
+  const st = await getPlatformSettings(c.env.DB);
+  return c.html(renderLegalHtml('terms', rootDomain, st.platform_socials || ''));
 });
 
 app.get('/pricing', async (c) => {

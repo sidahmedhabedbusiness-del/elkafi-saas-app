@@ -12,9 +12,7 @@ export const DEFAULT_PLATFORM_SOCIALS: PlatformSocial[] = [
 export function parsePlatformSocials(raw?: string): PlatformSocial[] {
   try {
     const parsed = JSON.parse(raw || '[]');
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed.filter((x) => x && x.name && x.url);
-    }
+    if (Array.isArray(parsed) && parsed.length > 0) return parsed.filter((x) => x && x.name && x.url);
   } catch {}
   return DEFAULT_PLATFORM_SOCIALS;
 }
@@ -44,17 +42,19 @@ export function renderPlatformFooter(socialsRaw: string | undefined, _rootDomain
   const linksHtml = list
     .map((item) => {
       const url = item.url.startsWith('http://') || item.url.startsWith('https://') ? item.url : 'https://' + item.url;
-      return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-neutral-200 bg-white text-neutral-900 hover:bg-neutral-950 hover:text-white transition text-xs font-bold">${getSocialIcon(url, item.name)}<span>${esc(item.name)}</span></a>`;
+      return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-neutral-200 bg-white/80 backdrop-blur text-neutral-900 hover:bg-neutral-950 hover:text-white transition text-xs font-bold">${getSocialIcon(url, item.name)}<span>${esc(item.name)}</span></a>`;
     })
     .join('');
 
-  return `<footer class="border-t border-neutral-200 bg-white mt-8">
+  return `<footer class="border-t border-neutral-200 bg-white/80 backdrop-blur mt-10 pb-20 md:pb-6">
     <div class="max-w-6xl mx-auto px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-3">
       <a href="/" class="inline-flex items-center"><img src="/logo.png" alt="الكافي" class="h-9 w-auto object-contain" /></a>
       <div class="flex flex-wrap items-center justify-center gap-2">${linksHtml}</div>
-      <div class="flex items-center gap-3 text-xs font-semibold text-neutral-500">
+      <div class="flex flex-wrap items-center justify-center gap-3 text-xs font-semibold text-neutral-500">
         <a href="/pricing" class="hover:text-neutral-950">الأسعار</a>
         <a href="/blog" class="hover:text-neutral-950">المدونة</a>
+        <a href="/privacy" class="hover:text-neutral-950">الخصوصية</a>
+        <a href="/terms" class="hover:text-neutral-950">الشروط</a>
       </div>
     </div>
   </footer>`;

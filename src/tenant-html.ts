@@ -40,6 +40,21 @@ const COLOR_MAP: Record<string, { hex: string; soft: string; grad: string }> = {
   slate: { hex: '#0f172a', soft: 'rgba(15,23,42,0.10)', grad: 'linear-gradient(135deg,#0f172a,#334155)' },
 };
 
+
+function safeHex(val: unknown): string {
+  const s = String(val ?? '').trim();
+  return /^#[0-9a-fA-F]{6}$/.test(s) ? s : '';
+}
+
+function contrastText(hex: string): string {
+  if (!hex) return '';
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.62 ? '#0a0a0a' : '#ffffff';
+}
+
 function esc(val: unknown): string {
   return String(val ?? '').replace(/[&<>"']/g, (c) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c)
@@ -61,7 +76,7 @@ function extractYoutubeId(url: string | undefined): string {
 }
 
 export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], rootDomain: string): string {
-  let theme = { color: 'emerald', mode: 'light', dir: 'rtl' };
+  let theme: any = { color: 'emerald', mode: 'light', dir: 'rtl', headerColor: '', footerColor: '', accentColor: '', bgColor: '' };
   let sections = { items: true, about: true, form: true };
   let social: { tiktok?: string; instagram?: string; facebook?: string; youtube?: string; maps?: string } = {};
   let creatorLinks: Array<{ label: string; url: string }> = [];
@@ -72,7 +87,19 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
 
   const isPro = site.plan === 'pro';
   const colorKey = isPro ? theme.color : (theme.color === 'slate' ? 'slate' : 'emerald');
-  const pal = COLOR_MAP[colorKey] || COLOR_MAP.emerald;
+  const basePal = COLOR_MAP[colorKey] || COLOR_MAP.emerald;
+  const customAccent = isPro ? safeHex(theme.accentColor) : '';
+  const customHeader = isPro ? safeHex(theme.headerColor) : '';
+  const customFooter = isPro ? safeHex(theme.footerColor) : '';
+  const customBg = isPro ? safeHex(theme.bgColor) : '';
+  const pal = {
+    hex: customAccent || basePal.hex,
+    soft: customAccent ? `${customAccent}18` : basePal.soft,
+    grad: customAccent ? customAccent : basePal.grad,
+  };
+  const bodyCustomStyle = customBg ? `background:${customBg};color:${contrastText(customBg)};` : '';
+  const headerCustomStyle = customHeader ? `background:${customHeader};color:${contrastText(customHeader)};border-color:transparent;` : '';
+  const footerCustomStyle = customFooter ? `background:${customFooter};color:${contrastText(customFooter)};border-color:transparent;` : '';
   const isDark = theme.mode === 'dark';
   const isLtr = theme.dir === 'ltr';
   const lang = isLtr ? 'fr' : 'ar';
@@ -114,7 +141,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
 
   const labels = isLtr
     ? { about: 'À propos', namePh: 'Nom complet', phonePh: 'Téléphone / WhatsApp', msgPh: 'Détails ou adresse...', sendBtn: 'Envoyer', sentWa: 'Envoyer via WhatsApp', sentOk: 'Votre demande a été envoyée avec succès.', powered: 'Propulsé par Al-Kafi', cartTitle: 'Panier', payMethod: 'Mode de paiement' }
-    : { about: 'نبذة عنّا', namePh: 'الاسم الكامل', phonePh: 'رقم الهاتف / واتساب', msgPh: 'العنوان أو تفاصيل الطلب...', sendBtn: 'تأكيد وإرسال الطلب', sentWa: 'إرسال السلة عبر واتساب 📲', sentOk: 'تم إرسال طلبك بنجاح، سنتواصل معك قريباً.', powered: 'مصنوع عبر منصة الكافي', cartTitle: 'سلة الطلبات', payMethod: 'طريقة الدفع المفضلة' };
+    : { about: 'نبذة عنّا', namePh: 'الاسم الكامل', phonePh: 'رقم الهاتف / واتساب', msgPh: 'العنوان أو تفاصيل الطلب...', sendBtn: 'تأكيد وإرسال الطلب', sentWa: 'إرسال السلة عبر واتساب', sentOk: 'تم إرسال طلبك بنجاح، سنتواصل معك قريباً.', powered: 'مصنوع عبر منصة الكافي', cartTitle: 'سلة الطلبات', payMethod: 'طريقة الدفع المفضلة' };
 
   const normSocial = (u?: string) => {
     const v = String(u || '').trim();
@@ -147,7 +174,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
       </section>`
     : safeVid
     ? `<section class="max-w-xl w-full mx-auto">
-        <a href="${safeVid}" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-3.5 px-5 rounded-2xl text-white font-bold text-sm shadow-sm" style="background:${pal.grad}">▶ شاهد قناتي / الفيديو على يوتيوب ↗</a>
+        <a href="${safeVid}" target="_blank" rel="noopener noreferrer" class="block w-full text-center py-3.5 px-5 rounded-2xl text-white font-bold text-sm shadow-sm" style="background:${pal.grad}">شاهد قناتي / الفيديو على يوتيوب ↗</a>
       </section>`
     : '';
 
@@ -214,12 +241,12 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>body{font-family:'Cairo',system-ui,sans-serif;}</style>
 </head>
-<body class="${bgMain} min-h-screen overflow-x-hidden flex flex-col">
+<body style="${bodyCustomStyle}" class="${bgMain} min-h-screen overflow-x-hidden flex flex-col">
   ${isPro && site.announcement ? `<div class="text-center text-xs font-bold text-white py-2 px-4" style="background:${pal.grad}">${esc(site.announcement)}</div>` : ''}
 
   ${
     !isCreator
-      ? `<header class="${bgHeader} backdrop-blur border-b sticky top-0 z-30">
+      ? `<header style="${headerCustomStyle}" class="${bgHeader} backdrop-blur border-b sticky top-0 z-30">
           <div class="px-4 sm:px-6 py-3.5 flex items-center justify-between max-w-6xl w-full mx-auto gap-3">
             <div class="flex items-center gap-3 min-w-0">
               ${logoSrc ? `<img src="${logoSrc}" alt="${esc(site.title)}" class="w-10 h-10 rounded-xl object-cover border ${borderCol} shrink-0" />` : `<div class="w-10 h-10 rounded-xl text-white flex items-center justify-center font-extrabold text-lg shrink-0" style="background:${pal.grad}">${esc(site.title.slice(0, 1))}</div>`}
@@ -300,7 +327,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
     }
   </main>
 
-  <footer class="px-6 py-6 border-t ${borderCol} flex flex-wrap items-center justify-between gap-2 text-xs ${textMuted} max-w-6xl w-full mx-auto">
+  <footer style="${footerCustomStyle}" class="px-6 py-6 border-t ${borderCol} flex flex-wrap items-center justify-between gap-2 text-xs ${textMuted} max-w-6xl w-full mx-auto">
     <span>© ${new Date().getFullYear()} ${esc(site.title)}</span>
     ${socialLinks ? `<div>${socialLinks}</div>` : ''}
     ${!isPro ? `<a href="https://${esc(rootDomain)}" class="font-semibold hover:underline">${labels.powered} • ${esc(rootDomain)}</a>` : ''}
