@@ -1,4 +1,6 @@
-export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify = ""): string {
+import { renderPlatformFooter } from './brand-ui';
+
+export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify = "", socialsRaw = ""): string {
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -11,6 +13,13 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
   <meta property="og:title" content="منصة الكافي SaaS — أنشئ موقعك الاحترافي" />
   <meta property="og:description" content="أنشئ موقعك أو متجرك في موريتانيا خلال ثوانٍ على *.${rootDomain}" />
   <meta property="og:type" content="website" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <meta property="og:site_name" content="منصة الكافي | Elkafi" />
+  <meta property="og:image" content="https://${rootDomain}/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://${rootDomain}/og-image.png" />
   <script type="application/ld+json">${JSON.stringify({
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -39,13 +48,13 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
     .dark-ui .soft-box{background:#0f172a;border-color:#1e293b;}
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col overflow-x-hidden transition-colors">
+<body class="bg-white text-neutral-950 min-h-screen flex flex-col overflow-x-hidden transition-colors">
   <div id="global-banner" class="hidden bg-amber-600 text-white text-center text-xs font-bold py-2 px-4"></div>
 
   <header class="card bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
       <a href="/" class="flex items-center gap-2 min-w-0">
-        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-emerald-700 to-teal-600 text-white flex items-center justify-center font-extrabold text-base sm:text-lg shadow-sm shrink-0">ك</div>
+        <img src="/logo.png" alt="الكافي" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl object-contain border border-neutral-200 bg-white shrink-0" />
         <div class="min-w-0">
           <div class="font-extrabold text-xs sm:text-base truncate">منصة الكافي SaaS</div>
           <div class="text-[10px] sm:text-[11px] muted text-slate-500 truncate" dir="ltr">*.${rootDomain}</div>
@@ -65,7 +74,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
     <section id="view-public" class="space-y-8">
       <div class="card bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div class="lg:col-span-7 space-y-4">
-          <span class="inline-block px-3.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold">مدعوم بـ Cloudflare Workers AI</span>
+          <span class="inline-block px-3.5 py-1 rounded-full bg-neutral-100 text-neutral-950 border border-neutral-300 text-xs font-bold">مدعوم بـ Cloudflare Workers AI</span>
           <h1 class="text-2xl sm:text-4xl font-extrabold leading-snug">أنشئ موقعك أو متجرك الاحترافي خلال ثوانٍ</h1>
           <p class="text-sm sm:text-base muted text-slate-600 leading-relaxed">ابدأ مجاناً بموقعين وذكاء اصطناعي مدمج، أو رقِّ إلى باقة Pro لفتح السلة الإلكترونية والدفع المحلي والدومين الخارجي وعناصر غير محدودة.</p>
           <div class="grid grid-cols-2 gap-3 pt-2 text-xs">
@@ -82,7 +91,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
 
         <div class="lg:col-span-5 soft-box bg-slate-100/70 border border-slate-200 rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex bg-white p-1 rounded-xl border border-slate-200 text-xs font-bold">
-            <button id="mode-login" class="flex-1 py-2 rounded-lg bg-emerald-700 text-white">تسجيل الدخول</button>
+            <button id="mode-login" class="flex-1 py-2 rounded-lg bg-neutral-950 text-white">تسجيل الدخول</button>
             <button id="mode-register" class="flex-1 py-2 rounded-lg text-slate-600">حساب جديد</button>
           </div>
           <form id="auth-form" class="space-y-3">
@@ -98,7 +107,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
               <label class="block text-xs font-semibold mb-1">كلمة المرور</label>
               <input id="auth-pass" type="password" required minlength="6" dir="ltr" placeholder="••••••" class="inp w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl" />
             </div>
-            <button type="submit" id="auth-submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl text-sm transition">دخول</button>
+            <button type="submit" id="auth-submit" class="w-full bg-neutral-950 hover:bg-neutral-800 text-white font-bold py-2.5 rounded-xl text-sm transition">دخول</button>
             <p id="auth-err" class="text-xs text-rose-600 font-semibold hidden"></p>
           </form>
         </div>
@@ -110,10 +119,10 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
       <div class="card bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2 w-full sm:w-auto sm:flex-1 min-w-0">
           <select id="site-select" class="inp px-3 py-2 text-xs sm:text-sm border border-slate-300 rounded-xl bg-white font-bold flex-1 min-w-0 sm:max-w-xs"></select>
-          <button id="btn-open-create" class="px-3.5 py-2 rounded-xl bg-emerald-700 text-white text-xs font-bold whitespace-nowrap">+ موقع جديد</button>
+          <button id="btn-open-create" class="px-3.5 py-2 rounded-xl bg-neutral-950 text-white text-xs font-bold whitespace-nowrap">+ موقع جديد</button>
         </div>
         <div id="site-actions-bar" class="hidden flex flex-wrap items-center gap-2">
-          <a id="site-live-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold" dir="ltr"></a>
+          <a id="site-live-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-neutral-100 text-neutral-950 border border-neutral-300 text-xs font-bold" dir="ltr"></a>
           <button id="btn-copy-link" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">نسخ</button>
           <button id="btn-qr" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold">QR</button>
           <button id="btn-open-upgrade" class="px-3 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold">ترقية إلى Pro ⭐</button>
@@ -126,7 +135,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
 
       <div id="site-editor" class="hidden space-y-5">
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div class="card bg-white border border-slate-200 rounded-2xl p-3.5"><div class="text-[11px] muted text-slate-500">الزيارات</div><div id="stat-views" class="text-xl font-extrabold text-emerald-700 mt-0.5">0</div></div>
+          <div class="card bg-white border border-slate-200 rounded-2xl p-3.5"><div class="text-[11px] muted text-slate-500">الزيارات</div><div id="stat-views" class="text-xl font-extrabold text-neutral-950 mt-0.5">0</div></div>
           <div class="card bg-white border border-slate-200 rounded-2xl p-3.5"><div class="text-[11px] muted text-slate-500">العناصر</div><div id="stat-items" class="text-xl font-extrabold text-indigo-700 mt-0.5">0</div></div>
           <div class="card bg-white border border-slate-200 rounded-2xl p-3.5"><div class="text-[11px] muted text-slate-500">الذكاء الاصطناعي</div><div id="stat-ai" class="text-xl font-extrabold text-teal-700 mt-0.5">0</div></div>
           <div class="card bg-white border border-slate-200 rounded-2xl p-3.5"><div class="text-[11px] muted text-slate-500">الباقة</div><div id="stat-plan" class="text-xl font-extrabold mt-0.5">Free</div></div>
@@ -137,7 +146,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
           <button data-dtab="design" class="dtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap">التصميم والألوان</button>
           <button data-dtab="items" class="dtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap">المنتجات / الخدمات</button>
           <button data-dtab="domain" class="dtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap">الدومين الخارجي</button>
-          <button data-dtab="leads" class="dtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap">الطلبات <span id="leads-count" class="bg-emerald-700 text-white text-[11px] px-1.5 py-0.5 rounded-full">0</span></button>
+          <button data-dtab="leads" class="dtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap">الطلبات <span id="leads-count" class="bg-neutral-950 text-white text-[11px] px-1.5 py-0.5 rounded-full">0</span></button>
         </div>
 
         <div id="dpanel-content" class="dpanel card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
@@ -147,8 +156,8 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
               <p id="ai-quota-hint" class="text-xs muted text-slate-500"></p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button id="btn-ai-fill" class="px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold">توليد ذكي ✨</button>
-              <button id="btn-ai-translate" class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold">ترجمة عربي ⇄ فرنسي 🌐</button>
+              <button id="btn-ai-fill" class="px-3.5 py-2 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-white text-xs font-bold">توليد ذكي ✨</button>
+              <button id="btn-ai-translate" class="px-3.5 py-2 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white text-xs font-bold">ترجمة عربي ⇄ فرنسي 🌐</button>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -178,14 +187,14 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
               <input id="ed-video" type="text" dir="ltr" placeholder="https://youtube.com/watch?v=..." class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
             </div>
             <div class="sm:col-span-2 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
-              <div class="flex items-center justify-between"><span class="text-xs font-bold">روابط صانع المحتوى (Link-in-Bio)</span><button type="button" id="btn-add-link" class="text-xs font-bold text-emerald-700">+ إضافة رابط</button></div>
+              <div class="flex items-center justify-between"><span class="text-xs font-bold">روابط صانع المحتوى (Link-in-Bio)</span><button type="button" id="btn-add-link" class="text-xs font-bold text-neutral-950">+ إضافة رابط</button></div>
               <div id="creator-links-wrap" class="space-y-2"></div>
             </div>
             <div class="sm:col-span-2"><label class="block text-xs font-semibold mb-1">العنوان الترحيبي (Hero)</label><input id="ed-hero" type="text" class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
             <div class="sm:col-span-2"><label class="block text-xs font-semibold mb-1">الوصف المختصر</label><textarea id="ed-sub" rows="2" class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"></textarea></div>
             <div class="sm:col-span-2"><label class="block text-xs font-semibold mb-1">نبذة عن المشروع</label><textarea id="ed-about" rows="2" class="inp w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"></textarea></div>
           </div>
-          <button id="btn-save-content" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm">حفظ المحتوى</button>
+          <button id="btn-save-content" class="bg-neutral-950 hover:bg-neutral-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm">حفظ المحتوى</button>
         </div>
 
         <div id="dpanel-design" class="dpanel hidden card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-5">
@@ -202,9 +211,9 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
             </div>
           </div>
           <div class="space-y-2 pt-2 border-t border-slate-200/60">
-            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200"><span class="text-sm">قسم المنتجات / الخدمات</span><input id="sec-items" type="checkbox" class="w-4 h-4 accent-emerald-700" /></label>
-            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200"><span class="text-sm">قسم نبذة عنّا</span><input id="sec-about" type="checkbox" class="w-4 h-4 accent-emerald-700" /></label>
-            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200"><span class="text-sm">نموذج الطلب والحجز</span><input id="sec-form" type="checkbox" class="w-4 h-4 accent-emerald-700" /></label>
+            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200"><span class="text-sm">قسم المنتجات / الخدمات</span><input id="sec-items" type="checkbox" class="w-4 h-4 accent-neutral-950" /></label>
+            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200"><span class="text-sm">قسم نبذة عنّا</span><input id="sec-about" type="checkbox" class="w-4 h-4 accent-neutral-950" /></label>
+            <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200"><span class="text-sm">نموذج الطلب والحجز</span><input id="sec-form" type="checkbox" class="w-4 h-4 accent-neutral-950" /></label>
           </div>
           <div class="space-y-2 pt-2 border-t border-slate-200/60">
             <div class="text-xs font-bold">روابط التواصل الاجتماعي والخريطة</div>
@@ -216,7 +225,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
               <input id="soc-map" type="text" dir="ltr" placeholder="رابط خرائط جوجل" class="inp sm:col-span-2 px-3 py-2 text-xs border border-slate-300 rounded-xl" />
             </div>
           </div>
-          <button id="btn-save-design" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm">حفظ التصميم</button>
+          <button id="btn-save-design" class="bg-neutral-950 hover:bg-neutral-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm">حفظ التصميم</button>
         </div>
 
         <div id="dpanel-items" class="dpanel hidden card bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
@@ -247,7 +256,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
           <p class="text-xs muted text-slate-500">أضف سجل CNAME لدى مزود الدومين يشير إلى <strong dir="ltr">customers.${rootDomain}</strong> ثم احفظ الدومين هنا.</p>
           <div class="flex flex-col sm:flex-row gap-2">
             <input id="ed-custom-domain" type="text" dir="ltr" placeholder="shop.mybrand.com" class="inp flex-1 px-3 py-2 text-sm border border-slate-300 rounded-xl" />
-            <button id="btn-save-domain" class="bg-emerald-700 text-white font-bold px-5 py-2 rounded-xl text-xs">حفظ الدومين</button>
+            <button id="btn-save-domain" class="bg-neutral-950 text-white font-bold px-5 py-2 rounded-xl text-xs">حفظ الدومين</button>
           </div>
         </div>
 
@@ -261,6 +270,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
       </div>
     </section>
   </main>
+  ${renderPlatformFooter(socialsRaw, rootDomain)}
 
   <!-- Create Site Modal -->
   <div id="create-modal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
@@ -280,7 +290,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
           <option value="restaurant">مطعم / كافيه</option>
           <option value="agency">شركة / أكاديمية</option>
         </select>
-        <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-xl text-sm">إنشاء الموقع الآن</button>
+        <button type="submit" class="w-full bg-neutral-950 hover:bg-neutral-800 text-white font-bold py-2.5 rounded-xl text-sm">إنشاء الموقع الآن</button>
       </form>
     </div>
   </div>
@@ -311,7 +321,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
     <div class="card bg-white rounded-2xl max-w-xs w-full p-6 shadow-xl text-center space-y-3">
       <div class="flex items-center justify-between"><h3 class="font-bold text-sm">رمز QR لموقعك</h3><button id="btn-close-qr" class="font-bold text-sm">✕</button></div>
       <img id="qr-img" src="" alt="QR Code" class="mx-auto w-48 h-48 rounded-xl border border-slate-200" />
-      <p id="qr-url-lbl" class="text-xs font-bold text-emerald-700" dir="ltr"></p>
+      <p id="qr-url-lbl" class="text-xs font-bold text-neutral-950" dir="ltr"></p>
     </div>
   </div>
 
@@ -390,8 +400,8 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
       authMode = mode;
       document.getElementById('name-wrap').classList.toggle('hidden', mode === 'login');
       document.getElementById('auth-submit').textContent = mode === 'login' ? 'دخول' : 'إنشاء حساب';
-      document.getElementById('mode-login').className = mode === 'login' ? 'flex-1 py-2 rounded-lg bg-emerald-700 text-white' : 'flex-1 py-2 rounded-lg text-slate-600';
-      document.getElementById('mode-register').className = mode === 'register' ? 'flex-1 py-2 rounded-lg bg-emerald-700 text-white' : 'flex-1 py-2 rounded-lg text-slate-600';
+      document.getElementById('mode-login').className = mode === 'login' ? 'flex-1 py-2 rounded-lg bg-neutral-950 text-white' : 'flex-1 py-2 rounded-lg text-slate-600';
+      document.getElementById('mode-register').className = mode === 'register' ? 'flex-1 py-2 rounded-lg bg-neutral-950 text-white' : 'flex-1 py-2 rounded-lg text-slate-600';
     }
     document.getElementById('mode-login').onclick = () => setAuthMode('login');
     document.getElementById('mode-register').onclick = () => setAuthMode('register');
@@ -402,7 +412,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
       document.getElementById('dpanel-' + tab).classList.remove('hidden');
       document.querySelectorAll('.dtab').forEach(b => {
         const on = b.dataset.dtab === tab;
-        b.className = 'dtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap ' + (on ? 'bg-emerald-700 text-white' : 'text-slate-500 hover:bg-slate-100');
+        b.className = 'dtab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap ' + (on ? 'bg-neutral-950 text-white' : 'text-slate-500 hover:bg-slate-100');
       });
     }
     document.querySelectorAll('.dtab').forEach(b => b.onclick = () => switchDtab(b.dataset.dtab));
@@ -453,7 +463,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
     function renderSwatches(isPro) {
       document.getElementById('color-swatches').innerHTML = COLORS.map(c => {
         const locked = c.pro && !isPro;
-        return '<button type="button" onclick="pickColor(\\'' + c.id + '\\',' + locked + ')" class="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold ' + (selectedColor === c.id ? 'border-emerald-700 ring-2 ring-emerald-200' : 'border-slate-300') + (locked ? ' opacity-60' : '') + '">' +
+        return '<button type="button" onclick="pickColor(\\'' + c.id + '\\',' + locked + ')" class="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold ' + (selectedColor === c.id ? 'border-neutral-950 ring-2 ring-neutral-300' : 'border-slate-300') + (locked ? ' opacity-60' : '') + '">' +
         '<span class="w-4 h-4 rounded-full" style="background:' + c.hex + '"></span><span>' + c.name + '</span></button>';
       }).join('');
     }
@@ -539,7 +549,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
 
       document.getElementById('items-wrap').innerHTML = window.__itemsCache.map(it =>
         '<div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border border-slate-200 text-xs">' +
-          '<div><strong>' + it.name + '</strong> <span class="text-emerald-700 font-bold">(' + it.price + ')</span><div class="muted text-slate-500 mt-0.5">' + it.description + '</div></div>' +
+          '<div><strong>' + it.name + '</strong> <span class="text-neutral-950 font-bold">(' + it.price + ')</span><div class="muted text-slate-500 mt-0.5">' + it.description + '</div></div>' +
           '<div class="flex gap-2"><button onclick="editItem(\\'' + it.id + '\\')" class="text-indigo-600 font-bold">تعديل</button><button onclick="delItem(\\'' + it.id + '\\')" class="text-rose-600 font-bold">حذف</button></div>' +
         '</div>'
       ).join('') || '<div class="text-xs muted text-slate-400">لا توجد عناصر بعد</div>';

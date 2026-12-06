@@ -1,5 +1,7 @@
 import { Hono } from 'hono';
 import { renderAdminHtml } from './admin-html';
+import { getLogoBytes, getOgImageBytes } from './brand-assets';
+import { DEFAULT_PLATFORM_SOCIALS } from './brand-ui';
 import { BlogPost, renderBlogListHtml, renderBlogPostHtml } from './blog-html';
 import { renderPricingHtml } from './pricing-html';
 import { hashPassword, signJwt, verifyJwt, verifyPassword } from './auth';
@@ -65,6 +67,7 @@ async function getPlatformSettings(db: D1Database): Promise<Record<string, strin
     free_max_sites: '2',
     free_max_items: '6',
     free_max_ai: '3',
+    platform_socials: JSON.stringify(DEFAULT_PLATFORM_SOCIALS),
   };
   try {
     const { results } = await db.prepare('SELECT key, value FROM platform_settings').all<{ key: string; value: string }>();
@@ -115,7 +118,12 @@ async function sendTelegramMessage(botToken: string | undefined, chatId: string 
   }
 }
 
-app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v10', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
+
+app.get('/logo.png', () => new Response(getLogoBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
+app.get('/favicon.png', () => new Response(getLogoBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
+app.get('/og-image.png', () => new Response(getOgImageBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
+
+app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v11', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
 
 // Serve R2 Media files with long-lived edge cache
 app.get('/media/*', async (c) => {
@@ -619,7 +627,7 @@ app.get('/blog', async (c) => {
     c.env.DB.prepare('SELECT * FROM blog_posts WHERE is_published = 1 ORDER BY created_at DESC LIMIT 50').all<BlogPost>(),
     getPlatformSettings(c.env.DB),
   ]);
-  return c.html(renderBlogListHtml(results, rootDomain, settings.google_site_verification || ''));
+  return c.html(renderBlogListHtml(results, rootDomain, settings.google_site_verification || '', settings.platform_socials || ''));
 });
 
 app.get('/blog/:slug', async (c) => {
@@ -629,7 +637,7 @@ app.get('/blog/:slug', async (c) => {
     getPlatformSettings(c.env.DB),
   ]);
   if (!post) return c.redirect('/blog');
-  return c.html(renderBlogPostHtml(post, rootDomain, settings.google_site_verification || ''));
+  return c.html(renderBlogPostHtml(post, rootDomain, settings.google_site_verification || '', settings.platform_socials || ''));
 });
 
 app.get('/admin', (c) => {
@@ -642,7 +650,7 @@ app.get('/admin', (c) => {
 app.get('*', async (c) => {
   const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
   const resolved = resolveHost(c.req.header('host'), rootDomain);
-  if (resolved.isPlatform) { const st = await getPlatformSettings(c.env.DB); return c.html(renderLandingAndDashboardHtml(rootDomain, st.google_site_verification || '')); }
+  if (resolved.isPlatform) { const st = await getPlatformSettings(c.env.DB); return c.html(renderLandingAndDashboardHtml(rootDomain, st.google_site_verification || '', st.platform_socials || '')); }
 
   const cacheKey = `site_html:${resolved.host}`;
   if (c.env.CACHE) {

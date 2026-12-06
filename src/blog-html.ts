@@ -1,3 +1,5 @@
+import { renderPlatformFooter } from './brand-ui';
+
 export interface BlogPost {
   id: string;
   slug: string;
@@ -15,7 +17,7 @@ function esc(val: unknown): string {
   );
 }
 
-export function renderBlogListHtml(posts: BlogPost[], rootDomain: string, googleVerify: string): string {
+export function renderBlogListHtml(posts: BlogPost[], rootDomain: string, googleVerify: string, socialsRaw = ""): string {
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -27,19 +29,26 @@ export function renderBlogListHtml(posts: BlogPost[], rootDomain: string, google
   ${googleVerify ? `<meta name="google-site-verification" content="${esc(googleVerify)}" />` : ''}
   <meta property="og:title" content="مدونة الكافي SaaS" />
   <meta property="og:type" content="website" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+  <meta property="og:site_name" content="منصة الكافي | Elkafi" />
+  <meta property="og:image" content="https://${rootDomain}/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://${rootDomain}/og-image.png" />
   <meta property="og:url" content="https://${esc(rootDomain)}/blog" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>body{font-family:'Cairo',system-ui,sans-serif;}</style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen overflow-x-hidden flex flex-col">
+<body class="bg-white text-neutral-950 min-h-screen overflow-x-hidden flex flex-col">
   <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
     <div class="max-w-5xl mx-auto px-4 py-3.5 flex items-center justify-between">
       <a href="/" class="flex items-center gap-2.5 font-extrabold text-base text-slate-900">
-        <span class="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center">ك</span>
+        <img src="/logo.png" alt="الكافي" class="w-8 h-8 rounded-lg object-contain border border-neutral-200 bg-white" />
         <span>مدونة الكافي</span>
       </a>
-      <div class="flex items-center gap-2"><a href="/pricing" class="text-xs font-bold border border-slate-300 px-3 py-2 rounded-xl">الأسعار</a><a href="/" class="text-xs font-bold bg-emerald-700 text-white px-4 py-2 rounded-xl">أنشئ موقعك مجاناً</a></div>
+      <div class="flex items-center gap-2"><a href="/pricing" class="text-xs font-bold border border-slate-300 px-3 py-2 rounded-xl">الأسعار</a><a href="/" class="text-xs font-bold bg-neutral-950 text-white px-4 py-2 rounded-xl">أنشئ موقعك مجاناً</a></div>
     </div>
   </header>
 
@@ -65,14 +74,12 @@ export function renderBlogListHtml(posts: BlogPost[], rootDomain: string, google
     </div>
   </main>
 
-  <footer class="border-t border-slate-200 py-5 text-center text-xs text-slate-500">
-    © ${new Date().getFullYear()} ${esc(rootDomain)} • <a href="/sitemap.xml" class="hover:underline">Sitemap</a> • <a href="/llms.txt" class="hover:underline">llms.txt</a>
-  </footer>
+  ${renderPlatformFooter(socialsRaw, rootDomain)}
 </body>
 </html>`;
 }
 
-export function renderBlogPostHtml(post: BlogPost, rootDomain: string, googleVerify: string): string {
+export function renderBlogPostHtml(post: BlogPost, rootDomain: string, googleVerify: string, socialsRaw = ""): string {
   const url = `https://${rootDomain}/blog/${post.slug}`;
   const jsonLd = JSON.stringify({
     '@context': 'https://schema.org',
@@ -105,17 +112,24 @@ export function renderBlogPostHtml(post: BlogPost, rootDomain: string, googleVer
   <meta property="og:title" content="${esc(post.title)}" />
   <meta property="og:description" content="${esc(post.excerpt)}" />
   <meta property="og:type" content="article" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+  <meta property="og:site_name" content="منصة الكافي | Elkafi" />
+  <meta property="og:image" content="https://${rootDomain}/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://${rootDomain}/og-image.png" />
   <meta property="og:url" content="${esc(url)}" />
   <script type="application/ld+json">${jsonLd}</script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>body{font-family:'Cairo',system-ui,sans-serif;}</style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+<body class="bg-white text-neutral-950 min-h-screen flex flex-col">
   <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
     <div class="max-w-3xl mx-auto px-4 py-3.5 flex items-center justify-between">
       <a href="/blog" class="text-xs font-bold text-slate-600 hover:underline">→ جميع المقالات</a>
-      <a href="/" class="text-xs font-bold bg-emerald-700 text-white px-4 py-2 rounded-xl">أنشئ موقعك مجاناً</a>
+      <a href="/" class="text-xs font-bold bg-neutral-950 text-white px-4 py-2 rounded-xl">أنشئ موقعك مجاناً</a>
     </div>
   </header>
 
@@ -127,10 +141,11 @@ export function renderBlogPostHtml(post: BlogPost, rootDomain: string, googleVer
       <div class="space-y-4 text-sm sm:text-base">${paragraphs}</div>
       <div class="pt-6 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <span class="text-xs text-slate-500">جاهز لإطلاق مشروعك؟</span>
-        <a href="/" class="bg-emerald-700 text-white text-xs font-bold px-5 py-2.5 rounded-xl">ابدأ مجاناً على ${esc(rootDomain)}</a>
+        <a href="/" class="bg-neutral-950 text-white text-xs font-bold px-5 py-2.5 rounded-xl">ابدأ مجاناً على ${esc(rootDomain)}</a>
       </div>
     </article>
   </main>
+  ${renderPlatformFooter(socialsRaw, rootDomain)}
 </body>
 </html>`;
 }

@@ -9,11 +9,11 @@ export function renderAdminHtml(rootDomain: string): string {
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>body{font-family:'Cairo',system-ui,sans-serif;}</style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen overflow-x-hidden">
+<body class="bg-white text-neutral-950 min-h-screen overflow-x-hidden">
   <header class="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-20">
     <div class="px-4 py-3.5 flex items-center justify-between max-w-6xl mx-auto">
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-extrabold">ك</div>
+        <img src="/logo.png" alt="الكافي" class="w-8 h-8 rounded-lg object-contain border border-neutral-200 bg-white" />
         <div class="font-extrabold text-sm sm:text-base text-slate-900">لوحة المطور (Super Admin)</div>
       </div>
       <a href="/" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl transition">العودة للمنصة</a>
@@ -25,7 +25,7 @@ export function renderAdminHtml(rootDomain: string): string {
     <div id="admin-stats" class="grid grid-cols-2 sm:grid-cols-6 gap-3"></div>
 
     <div class="flex gap-1.5 overflow-x-auto bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm">
-      <button data-atab="upgrades" class="atab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-emerald-700 text-white">طلبات الترقية</button>
+      <button data-atab="upgrades" class="atab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-neutral-950 text-white">طلبات الترقية</button>
       <button data-atab="sites" class="atab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-600">إدارة المواقع</button>
       <button data-atab="users" class="atab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-600">إدارة المستخدمين</button>
       <button data-atab="blog" class="atab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap text-slate-600">المدونة وSEO</button>
@@ -80,7 +80,7 @@ export function renderAdminHtml(rootDomain: string): string {
         <input id="bl-keywords" type="text" placeholder="كلمات مفتاحية (SEO)" class="sm:col-span-2 px-3 py-2 text-xs border border-slate-300 rounded-xl" />
         <input id="bl-excerpt" type="text" required placeholder="ملخص قصير للمقال" class="sm:col-span-2 px-3 py-2 text-xs border border-slate-300 rounded-xl" />
         <textarea id="bl-content" rows="4" required placeholder="نص المقال الكامل..." class="sm:col-span-2 px-3 py-2 text-xs border border-slate-300 rounded-xl"></textarea>
-        <button type="submit" class="sm:col-span-2 bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs">نشر المقال</button>
+        <button type="submit" class="sm:col-span-2 bg-neutral-950 text-white font-bold py-2.5 rounded-xl text-xs">نشر المقال</button>
       </form>
 
       <div id="admin-posts" class="space-y-2.5"></div>
@@ -97,7 +97,14 @@ export function renderAdminHtml(rootDomain: string): string {
         <div><label class="block text-xs font-semibold text-slate-600 mb-1">أقصى عناصر للمجاني</label><input id="set-max-items" type="number" min="1" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
         <div><label class="block text-xs font-semibold text-slate-600 mb-1">أقصى مرات AI للمجاني</label><input id="set-max-ai" type="number" min="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" /></div>
       </div>
-      <button id="btn-save-settings" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm">حفظ الإعدادات</button>
+            <div class="pt-4 border-t border-slate-200 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm">روابط حسابات المنصة الرسمية (تيك توك، فيسبوك، واتساب...)</h3>
+          <button type="button" id="btn-add-psocial" class="text-xs font-bold bg-neutral-950 text-white px-3 py-1.5 rounded-lg">+ إضافة منصة</button>
+        </div>
+        <div id="admin-psocials" class="space-y-2"></div>
+      </div>
+      <button id="btn-save-settings" class="bg-neutral-950 hover:bg-neutral-800 text-white font-bold px-6 py-2.5 rounded-xl text-sm">حفظ الإعدادات</button>
     </section>
   </main>
 
@@ -106,13 +113,28 @@ export function renderAdminHtml(rootDomain: string): string {
   <script>
     const ROOT = '${rootDomain}';
     let token = '', allSites = [];
+
+    let platformSocials = [];
+    function renderPlatformSocials() {
+      const wrap = document.getElementById('admin-psocials');
+      if (!wrap) return;
+      wrap.innerHTML = platformSocials.map((item, idx) =>
+        '<div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">' +
+          '<input type="text" value="' + (item.name || '').replace(/"/g, '&quot;') + '" oninput="platformSocials[' + idx + '].name=this.value" placeholder="اسم المنصة (مثلاً: تيك توك)" class="sm:col-span-4 px-3 py-2 text-xs border border-slate-300 rounded-xl" />' +
+          '<input type="text" dir="ltr" value="' + (item.url || '').replace(/"/g, '&quot;') + '" oninput="platformSocials[' + idx + '].url=this.value" placeholder="https://..." class="sm:col-span-7 px-3 py-2 text-xs border border-slate-300 rounded-xl" />' +
+          '<button type="button" onclick="platformSocials.splice(' + idx + ',1);renderPlatformSocials()" class="text-rose-600 text-xs font-bold">حذف</button>' +
+        '</div>'
+      ).join('') || '<div class="text-xs text-slate-400">لا توجد روابط مضافة</div>';
+    }
+    document.getElementById('btn-add-psocial').onclick = () => { platformSocials.push({ name: '', url: '' }); renderPlatformSocials(); };
+
     try { token = localStorage.getItem('elkafi_token') || ''; } catch {}
     function toast(msg) { const el = document.getElementById('toast'); el.textContent = msg; el.classList.remove('hidden'); setTimeout(() => el.classList.add('hidden'), 2600); }
 
     document.querySelectorAll('.atab').forEach(b => b.onclick = () => {
       document.querySelectorAll('.apanel').forEach(p => p.classList.add('hidden'));
       document.getElementById('apanel-' + b.dataset.atab).classList.remove('hidden');
-      document.querySelectorAll('.atab').forEach(x => { x.className = 'atab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap ' + (x === b ? 'bg-emerald-700 text-white' : 'text-slate-600'); });
+      document.querySelectorAll('.atab').forEach(x => { x.className = 'atab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap ' + (x === b ? 'bg-neutral-950 text-white' : 'text-neutral-600'); });
     });
 
     async function api(path, opts = {}) {
@@ -149,7 +171,7 @@ export function renderAdminHtml(rootDomain: string): string {
 
         document.getElementById('admin-upgrades').innerHTML = (data.upgrades || []).map(u =>
           '<div class="p-4 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3"><div class="text-xs space-y-1"><div class="font-bold text-sm">' + u.site_title + ' <span dir="ltr">(' + u.subdomain + '.' + ROOT + ')</span></div><div>المستخدم: ' + u.user_email + ' • الهاتف: <span dir="ltr">' + u.phone + '</span></div><div>الدفع: <strong>' + u.payment_method + '</strong> • المرجع: <strong>' + u.transaction_ref + '</strong></div></div>' +
-          (u.status === 'pending' ? '<div class="flex gap-2"><button onclick="handleUpgrade(\\'' + u.id + '\\', \\'approved\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-700 text-white">موافقة Pro</button><button onclick="handleUpgrade(\\'' + u.id + '\\', \\'rejected\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700">رفض</button></div>' : '<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100">' + u.status + '</span>') + '</div>'
+          (u.status === 'pending' ? '<div class="flex gap-2"><button onclick="handleUpgrade(\\'' + u.id + '\\', \\'approved\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-neutral-950 text-white">موافقة Pro</button><button onclick="handleUpgrade(\\'' + u.id + '\\', \\'rejected\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700">رفض</button></div>' : '<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100">' + u.status + '</span>') + '</div>'
         ).join('') || '<div class="text-sm text-slate-400">لا توجد طلبات ترقية.</div>';
 
         renderSitesList();
@@ -170,6 +192,9 @@ export function renderAdminHtml(rootDomain: string): string {
         document.getElementById('set-max-sites').value = s.free_max_sites || '2';
         document.getElementById('set-max-items').value = s.free_max_items || '6';
         document.getElementById('set-max-ai').value = s.free_max_ai || '3';
+        try { platformSocials = JSON.parse(s.platform_socials || '[]'); } catch { platformSocials = []; }
+        if (!Array.isArray(platformSocials) || !platformSocials.length) platformSocials = [{name:'تيك توك',url:'https://tiktok.com/@elkafi.app'},{name:'فيسبوك',url:'https://www.facebook.com/share/1DfHX5m6Pq/'},{name:'واتساب',url:'https://wa.me/message/QFMIRO5HVSGTN1'}];
+        renderPlatformSocials();
       } catch (e) { err.textContent = e.message + ' — سجّل الدخول أولاً بالبريد الإداري.'; err.classList.remove('hidden'); }
     }
 
@@ -201,7 +226,7 @@ export function renderAdminHtml(rootDomain: string): string {
     };
 
     document.getElementById('btn-save-settings').onclick = async () => {
-      await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify({ global_banner: document.getElementById('set-banner').value.trim(), google_site_verification: document.getElementById('set-gsc').value.trim(), pro_price_mru: document.getElementById('set-price').value.trim(), payment_phone: document.getElementById('set-payphone').value.trim(), free_max_sites: document.getElementById('set-max-sites').value.trim(), free_max_items: document.getElementById('set-max-items').value.trim(), free_max_ai: document.getElementById('set-max-ai').value.trim() }) });
+      await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify({ global_banner: document.getElementById('set-banner').value.trim(), google_site_verification: document.getElementById('set-gsc').value.trim(), pro_price_mru: document.getElementById('set-price').value.trim(), payment_phone: document.getElementById('set-payphone').value.trim(), free_max_sites: document.getElementById('set-max-sites').value.trim(), free_max_items: document.getElementById('set-max-items').value.trim(), free_max_ai: document.getElementById('set-max-ai').value.trim(), platform_socials: JSON.stringify(platformSocials.filter(x => x.name && x.url)) }) });
       toast('تم حفظ الإعدادات');
     };
     loadAdmin();

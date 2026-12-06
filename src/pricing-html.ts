@@ -1,3 +1,5 @@
+import { renderPlatformFooter } from './brand-ui';
+
 function esc(val: unknown): string {
   return String(val ?? '').replace(/[&<>"']/g, (c) =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c)
@@ -70,22 +72,29 @@ export function renderPricingHtml(
   <link rel="canonical" href="https://${esc(rootDomain)}/pricing" />
   ${googleVerify ? `<meta name="google-site-verification" content="${esc(googleVerify)}" />` : ''}
   <meta property="og:title" content="أسعار وباقات منصة الكافي SaaS" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+  <meta property="og:site_name" content="منصة الكافي | Elkafi" />
+  <meta property="og:image" content="https://${rootDomain}/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://${rootDomain}/og-image.png" />
   <meta property="og:description" content="ابدأ مجاناً أو اشترك في باقة Pro بسعر ${esc(proPrice)} عبر بنكيلي وسداد ومصرفي." />
   <script type="application/ld+json">${faqJsonLd}</script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>body{font-family:'Cairo',system-ui,sans-serif;}</style>
 </head>
-<body class="bg-slate-50 text-slate-900 min-h-screen overflow-x-hidden flex flex-col">
+<body class="bg-white text-neutral-950 min-h-screen overflow-x-hidden flex flex-col">
   <header class="bg-white/90 backdrop-blur border-b border-slate-200 sticky top-0 z-20">
     <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
       <a href="/" class="flex items-center gap-2.5 font-extrabold text-base text-slate-900">
-        <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-700 to-teal-600 text-white flex items-center justify-center">ك</span>
+        <img src="/logo.png" alt="الكافي" class="w-9 h-9 rounded-xl object-contain border border-neutral-200 bg-white" />
         <span>منصة الكافي SaaS</span>
       </a>
       <div class="flex items-center gap-2">
         <a href="/blog" class="text-xs font-bold px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-100">المدونة</a>
-        <a href="/" class="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-xl transition">ابدأ مجاناً</a>
+        <a href="/" class="text-xs font-bold bg-neutral-950 hover:bg-neutral-800 text-white px-4 py-2 rounded-xl transition">ابدأ مجاناً</a>
       </div>
     </div>
   </header>
@@ -93,7 +102,7 @@ export function renderPricingHtml(
   <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-10 space-y-12">
     <!-- Hero -->
     <section class="text-center space-y-3 max-w-2xl mx-auto">
-      <span class="inline-block px-3.5 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold">بدون بطاقة دولية • دفع محلي 100%</span>
+      <span class="inline-block px-3.5 py-1 rounded-full bg-neutral-100 text-neutral-950 text-xs font-bold">بدون بطاقة دولية • دفع محلي 100%</span>
       <h1 class="text-2xl sm:text-4xl font-extrabold leading-snug">ابدأ مجاناً، ورقِّ فقط عندما يكبر مشروعك</h1>
       <p class="text-sm sm:text-base text-slate-600">جرّب المنصة وأنشئ موقعك خلال ثوانٍ دون أي التزام مالي، وعندما تكون جاهزاً للمزايا المتقدمة ادفع محلياً عبر بنكيلي أو سداد أو مصرفي.</p>
     </section>
@@ -120,12 +129,12 @@ export function renderPricingHtml(
       </div>
 
       <!-- Pro Plan -->
-      <div class="bg-white border-2 border-emerald-700 rounded-3xl p-6 sm:p-8 shadow-md relative flex flex-col justify-between space-y-6">
+      <div class="bg-white border-2 border-neutral-950 rounded-3xl p-6 sm:p-8 shadow-md relative flex flex-col justify-between space-y-6">
         <span class="absolute -top-3.5 left-6 bg-amber-500 text-white text-xs font-extrabold px-3.5 py-1 rounded-full shadow-sm">الأكثر طلباً للتجار ⭐</span>
         <div class="space-y-4">
           <div class="flex items-center justify-between">
-            <h2 class="text-xl font-extrabold text-emerald-800">باقة Pro الاحترافية</h2>
-            <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-800">للمتاجر والشركات</span>
+            <h2 class="text-xl font-extrabold text-neutral-950">باقة Pro الاحترافية</h2>
+            <span class="text-xs font-bold px-3 py-1 rounded-full bg-neutral-100 text-neutral-950">للمتاجر والشركات</span>
           </div>
           <div class="text-3xl font-extrabold text-emerald-700">${esc(proPrice)}</div>
           <ul class="space-y-2.5 text-sm text-slate-700 pt-2">
@@ -137,8 +146,8 @@ export function renderPricingHtml(
           </ul>
         </div>
         <div class="space-y-2.5">
-          <a href="/" class="block text-center w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-sm transition shadow-sm">اشترك الآن من لوحة التحكم</a>
-          ${waClean ? `<a href="https://wa.me/${waClean}?text=${encodeURIComponent('مرحباً، أود الاستفسار عن باقة Pro في منصة الكافي')}" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-2.5 rounded-xl bg-emerald-50 text-emerald-800 font-bold text-xs hover:bg-emerald-100 transition">تحدث معنا عبر واتساب قبل الاشتراك</a>` : ''}
+          <a href="/" class="block text-center w-full py-3 rounded-xl bg-neutral-950 hover:bg-neutral-800 text-white font-bold text-sm transition shadow-sm">اشترك الآن من لوحة التحكم</a>
+          ${waClean ? `<a href="https://wa.me/${waClean}?text=${encodeURIComponent('مرحباً، أود الاستفسار عن باقة Pro في منصة الكافي')}" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-2.5 rounded-xl bg-neutral-100 text-neutral-950 font-bold text-xs hover:bg-emerald-100 transition">تحدث معنا عبر واتساب قبل الاشتراك</a>` : ''}
         </div>
       </div>
     </section>
@@ -146,15 +155,15 @@ export function renderPricingHtml(
     <!-- Trust Guarantees -->
     <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-1.5">
-        <div class="font-extrabold text-sm text-emerald-800">🛡️ جرّب قبل أن تدفع</div>
+        <div class="font-extrabold text-sm text-neutral-950">🛡️ جرّب قبل أن تدفع</div>
         <p class="text-xs text-slate-600 leading-relaxed">أنشئ متجرك أو موقعك مجاناً بالكامل واختبره مع عملائك، ولا ترقّي إلا بعد أن تقتنع بالنتيجة.</p>
       </div>
       <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-1.5">
-        <div class="font-extrabold text-sm text-emerald-800">💳 دفع محلي مريح وآمن</div>
+        <div class="font-extrabold text-sm text-neutral-950">💳 دفع محلي مريح وآمن</div>
         <p class="text-xs text-slate-600 leading-relaxed">لا حاجة لبطاقة فيزا؛ ادفع عبر بنكيلي أو سداد أو مصرفي إلى الرقم <span dir="ltr" class="font-bold">${esc(payPhone)}</span> ويُفعّل حسابك فوراً.</p>
       </div>
       <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-1.5">
-        <div class="font-extrabold text-sm text-emerald-800">🔒 بياناتك محمية دائماً</div>
+        <div class="font-extrabold text-sm text-neutral-950">🔒 بياناتك محمية دائماً</div>
         <p class="text-xs text-slate-600 leading-relaxed">استضافة سحابية على شبكة Cloudflare العالمية مع نسخ احتياطي يومي وعدم حذف بياناتك أبداً.</p>
       </div>
     </section>
@@ -167,7 +176,7 @@ export function renderPricingHtml(
           <tr class="border-b border-slate-200 text-slate-500 text-xs">
             <th class="py-3 px-3">الميزة</th>
             <th class="py-3 px-3">المجانية (Free)</th>
-            <th class="py-3 px-3 text-emerald-800 font-extrabold">الاحترافية (Pro)</th>
+            <th class="py-3 px-3 text-neutral-950 font-extrabold">الاحترافية (Pro)</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
@@ -201,9 +210,7 @@ export function renderPricingHtml(
     </section>
   </main>
 
-  <footer class="border-t border-slate-200 py-5 text-center text-xs text-slate-500">
-    © ${new Date().getFullYear()} ${esc(rootDomain)} • <a href="/blog" class="hover:underline">المدونة</a> • <a href="/sitemap.xml" class="hover:underline">Sitemap</a>
-  </footer>
+  ${renderPlatformFooter(settings.platform_socials, rootDomain)}
 </body>
 </html>`;
 }
