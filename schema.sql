@@ -5,6 +5,10 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   plan TEXT NOT NULL DEFAULT 'free',
   is_banned INTEGER NOT NULL DEFAULT 0,
+  referral_code TEXT UNIQUE,
+  referred_by TEXT,
+  affiliate_balance_mru INTEGER NOT NULL DEFAULT 0,
+  affiliate_total_earned INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -119,3 +123,21 @@ CREATE TABLE IF NOT EXISTS support_messages (
 );
 
 CREATE INDEX IF NOT EXISTS idx_support_user ON support_messages(user_id, created_at ASC);
+
+CREATE TABLE IF NOT EXISTS affiliate_commissions (
+  id TEXT PRIMARY KEY,
+  referrer_id TEXT NOT NULL,
+  referred_user_id TEXT NOT NULL UNIQUE,
+  amount_mru INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS affiliate_payouts (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  amount_mru INTEGER NOT NULL,
+  phone TEXT NOT NULL,
+  payment_method TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
