@@ -34,6 +34,7 @@ export function renderAdminHtml(rootDomain: string): string {
 
     <div class="flex gap-1.5 overflow-x-auto glass p-1.5 rounded-2xl border border-neutral-200 shadow-sm">
       <button data-atab="upgrades" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-neutral-950 text-white">طلبات الترقية</button>
+      <button data-atab="payouts" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-neutral-600">العمولات والسحوبات</button>
       <button data-atab="support" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-neutral-600">الدعم والمحادثات</button>
       <button data-atab="notifs" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-neutral-600">الإشعارات</button>
       <button data-atab="sites" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-neutral-600">المواقع</button>
@@ -45,6 +46,11 @@ export function renderAdminHtml(rootDomain: string): string {
     <section id="apanel-upgrades" class="apanel glass border border-neutral-200 rounded-2xl p-5 shadow-sm space-y-4">
       <h2 class="font-bold text-base">طلبات الترقية إلى باقة Pro</h2>
       <div id="admin-upgrades" class="space-y-3"></div>
+    </section>
+
+    <section id="apanel-payouts" class="apanel hidden glass border border-neutral-200 rounded-2xl p-5 shadow-sm space-y-4">
+      <h2 class="font-bold text-base">طلبات سحب أرباح العمولة</h2>
+      <div id="admin-payouts" class="space-y-3"></div>
     </section>
 
     <section id="apanel-support" class="apanel hidden glass border border-neutral-200 rounded-2xl p-5 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-4">
@@ -124,6 +130,8 @@ export function renderAdminHtml(rootDomain: string): string {
         <div><label class="block text-xs font-semibold text-neutral-600 mb-1">أقصى مواقع للمجاني</label><input id="set-max-sites" type="number" min="1" class="w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white" /></div>
         <div><label class="block text-xs font-semibold text-neutral-600 mb-1">أقصى عناصر للمجاني</label><input id="set-max-items" type="number" min="1" class="w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white" /></div>
         <div><label class="block text-xs font-semibold text-neutral-600 mb-1">أقصى مرات AI للمجاني</label><input id="set-max-ai" type="number" min="0" class="w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white" /></div>
+        <div><label class="block text-xs font-semibold text-neutral-600 mb-1">نسبة العمولة (%)</label><input id="set-aff-rate" type="number" min="1" max="50" class="w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white" /></div>
+        <div><label class="block text-xs font-semibold text-neutral-600 mb-1">الحد الأدنى للسحب (MRU)</label><input id="set-aff-min" type="number" min="50" class="w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white" /></div>
       </div>
       <div class="pt-4 border-t border-neutral-200 space-y-3">
         <div class="flex items-center justify-between">
@@ -248,6 +256,11 @@ export function renderAdminHtml(rootDomain: string): string {
           { label: 'Pro', val: data.stats.proSites }, { label: 'طلبات ترقية', val: data.stats.pendingUpgrades }
         ].map(s => '<div class="glass border border-neutral-200 rounded-2xl p-3.5"><div class="text-[11px] text-neutral-500">' + s.label + '</div><div class="text-xl font-extrabold mt-0.5">' + s.val + '</div></div>').join('');
 
+        document.getElementById('admin-payouts').innerHTML = (data.payouts || []).map(p =>
+          '<div class="p-4 rounded-xl border border-neutral-200 bg-white flex flex-wrap items-center justify-between gap-3"><div class="text-xs space-y-1"><div class="font-bold text-sm">' + (p.user_name || '') + ' (' + (p.user_email || '') + ')</div><div>المبلغ: <strong>' + p.amount_mru + ' MRU</strong> • ' + p.payment_method + ' • <span dir="ltr">' + p.phone + '</span></div></div>' +
+          (p.status === 'pending' ? '<div class="flex gap-2"><button onclick="handlePayout(\'' + p.id + '\', \'paid\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-700 text-white">تم التحويل</button><button onclick="handlePayout(\'' + p.id + '\', \'rejected\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700">رفض وإرجاع</button></div>' : '<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-neutral-100">' + p.status + '</span>') + '</div>'
+        ).join('') || '<div class="text-sm text-neutral-400">لا توجد طلبات سحب.</div>';
+
         document.getElementById('admin-upgrades').innerHTML = (data.upgrades || []).map(u =>
           '<div class="p-4 rounded-xl border border-neutral-200 bg-white flex flex-wrap items-center justify-between gap-3"><div class="text-xs space-y-1"><div class="font-bold text-sm">' + u.site_title + ' <span dir="ltr">(' + u.subdomain + '.' + ROOT + ')</span></div><div>' + u.user_email + ' • <span dir="ltr">' + u.phone + '</span></div><div>' + u.payment_method + ' • ' + u.transaction_ref + '</div></div>' +
           (u.status === 'pending' ? '<div class="flex gap-2"><button onclick="handleUpgrade(\\'' + u.id + '\\', \\'approved\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-700 text-white">موافقة Pro</button><button onclick="handleUpgrade(\\'' + u.id + '\\', \\'rejected\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700">رفض</button></div>' : '<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-neutral-100">' + u.status + '</span>') + '</div>'
@@ -275,6 +288,8 @@ export function renderAdminHtml(rootDomain: string): string {
         document.getElementById('set-max-ai').value = s.free_max_ai || '3';
         document.getElementById('set-ads-enabled').checked = s.ads_global_enabled === '1';
         document.getElementById('set-ads-html').value = s.ads_slot_html || '';
+        document.getElementById('set-aff-rate').value = s.affiliate_rate_pct || '10';
+        document.getElementById('set-aff-min').value = s.affiliate_min_payout || '200';
         try { platformSocials = JSON.parse(s.platform_socials || '[]'); } catch { platformSocials = []; }
         if (!Array.isArray(platformSocials) || !platformSocials.length) platformSocials = [{name:'تيك توك',url:'https://tiktok.com/@elkafi.app'},{name:'فيسبوك',url:'https://www.facebook.com/share/1DfHX5m6Pq/'},{name:'واتساب',url:'https://wa.me/message/QFMIRO5HVSGTN1'}];
         renderPlatformSocials();
@@ -286,6 +301,7 @@ export function renderAdminHtml(rootDomain: string): string {
     window.toggleSiteAds = async (id, ads_enabled) => { await api('/api/admin/sites/' + id, { method: 'PATCH', body: JSON.stringify({ ads_enabled }) }); toast('تم تحديث حالة الإعلان للموقع'); loadAdmin(); };
     window.deleteSite = async (id) => { await api('/api/admin/sites/' + id, { method: 'DELETE' }); toast('تم الحذف'); loadAdmin(); };
     window.handleUpgrade = async (id, status) => { await api('/api/admin/upgrades/' + id, { method: 'PATCH', body: JSON.stringify({ status }) }); toast('تمت المعالجة'); loadAdmin(); };
+    window.handlePayout = async (id, status) => { await api('/api/admin/payouts/' + id, { method: 'PATCH', body: JSON.stringify({ status }) }); toast('تمت معالجة السحب'); loadAdmin(); };
     window.banUser = async (id, is_banned) => { await api('/api/admin/users/' + id, { method: 'PATCH', body: JSON.stringify({ is_banned }) }); toast('تم التحديث'); loadAdmin(); };
     window.upgradeUserSites = async (id, plan) => { await api('/api/admin/users/' + id + '/upgrade-all', { method: 'POST', body: JSON.stringify({ plan }) }); toast('تم التحديث'); loadAdmin(); };
     window.deletePost = async (id) => { await api('/api/admin/blog/' + id, { method: 'DELETE' }); toast('تم الحذف'); loadAdmin(); };
@@ -305,7 +321,7 @@ export function renderAdminHtml(rootDomain: string): string {
       document.getElementById('set-ads-html').value = '<a href="https://' + ROOT + '" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#0a0a0a;color:#ffffff;border-radius:12px;text-decoration:none;font-size:13px;font-weight:700;"><span>أنشئ موقعك أو متجرك الاحترافي مجاناً عبر الكافي</span><span style="background:#ffffff;color:#0a0a0a;padding:6px 12px;border-radius:8px;font-size:12px;white-space:nowrap;">ابدأ الآن</span></a>';
     };
     document.getElementById('btn-save-settings').onclick = async () => {
-      await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify({ global_banner: document.getElementById('set-banner').value.trim(), google_site_verification: document.getElementById('set-gsc').value.trim(), pro_price_mru: document.getElementById('set-price').value.trim(), payment_phone: document.getElementById('set-payphone').value.trim(), free_max_sites: document.getElementById('set-max-sites').value.trim(), free_max_items: document.getElementById('set-max-items').value.trim(), free_max_ai: document.getElementById('set-max-ai').value.trim(), ads_global_enabled: document.getElementById('set-ads-enabled').checked ? '1' : '0', ads_slot_html: document.getElementById('set-ads-html').value.trim(), platform_socials: JSON.stringify(platformSocials.filter(x => x.name && x.url)) }) });
+      await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify({ global_banner: document.getElementById('set-banner').value.trim(), google_site_verification: document.getElementById('set-gsc').value.trim(), pro_price_mru: document.getElementById('set-price').value.trim(), payment_phone: document.getElementById('set-payphone').value.trim(), free_max_sites: document.getElementById('set-max-sites').value.trim(), free_max_items: document.getElementById('set-max-items').value.trim(), free_max_ai: document.getElementById('set-max-ai').value.trim(), ads_global_enabled: document.getElementById('set-ads-enabled').checked ? '1' : '0', ads_slot_html: document.getElementById('set-ads-html').value.trim(), affiliate_rate_pct: document.getElementById('set-aff-rate').value.trim(), affiliate_min_payout: document.getElementById('set-aff-min').value.trim(), platform_socials: JSON.stringify(platformSocials.filter(x => x.name && x.url)) }) });
       toast('تم الحفظ');
     };
     loadAdmin();

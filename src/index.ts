@@ -149,7 +149,7 @@ app.get('/logo.png', () => new Response(getLogoBytes(), { headers: { 'Content-Ty
 app.get('/favicon.png', () => new Response(getLogoBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 app.get('/og-image.png', () => new Response(getOgImageBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 
-app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v15', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
+app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v16', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
 
 // Serve R2 Media files with long-lived edge cache
 app.get('/media/*', async (c) => {
@@ -180,16 +180,57 @@ app.post('/api/public/lead', async (c) => {
   return c.json({ ok: true });
 });
 
+
+function generateReferralCode(): string {
+  return 'EK' + crypto.randomUUID().replace(/-/g, '').slice(0, 6).toUpperCase();
+}
+
+async function ensureUserReferralCode(db: D1Database, userId: string): Promise<string> {
+  const row = await db.prepare('SELECT referral_code FROM users WHERE id = ?').bind(userId).first<{ referral_code?: string }>();
+  if (row?.referral_code) return row.referral_code;
+  const code = generateReferralCode();
+  await db.prepare('UPDATE users SET referral_code = ? WHERE id = ?').bind(code, userId).run();
+  return code;
+}
+
+async function creditAffiliateOnProUpgrade(env: Env, upgradedUserId: string) {
+  try {
+    const u = await env.DB.prepare('SELECT referred_by FROM users WHERE id = ?').bind(upgradedUserId).first<{ referred_by?: string }>();
+    if (!u?.referred_by || u.referred_by === upgradedUserId) return;
+    const existing = await env.DB.prepare('SELECT id FROM affiliate_commissions WHERE referred_user_id = ?').bind(upgradedUserId).first();
+    if (existing) return;
+
+    const settings = await getPlatformSettings(env.DB);
+    const ratePct = Math.max(1, Math.min(50, Number(settings.affiliate_rate_pct || 10)));
+    const priceMatch = String(settings.pro_price_mru || '500').match(/\d+/);
+    const proPrice = priceMatch ? Number(priceMatch[0]) : 500;
+    const reward = Math.max(1, Math.round((proPrice * ratePct) / 100));
+
+    await env.DB.prepare('INSERT INTO affiliate_commissions (id, referrer_id, referred_user_id, amount_mru) VALUES (?, ?, ?, ?)')
+      .bind(crypto.randomUUID(), u.referred_by, upgradedUserId, reward).run();
+    await env.DB.prepare('UPDATE users SET affiliate_balance_mru = affiliate_balance_mru + ?, affiliate_total_earned = affiliate_total_earned + ? WHERE id = ?')
+      .bind(reward, reward, u.referred_by).run();
+    await env.DB.prepare('INSERT INTO notifications (id, user_id, title, body) VALUES (?, ?, ?, ?)')
+      .bind(crypto.randomUUID(), u.referred_by, 'عمولة جديدة!', `تمت إضافة ${reward} MRU إلى رصيدك بعد ترقية أحد المسجلين عبر رابطك إلى باقة Pro.`).run();
+  } catch {}
+}
+
 app.post('/api/auth/register', async (c) => {
-  const { email, password, name } = await c.req.json<{ email?: string; password?: string; name?: string }>();
+  const { email, password, name, ref } = await c.req.json<{ email?: string; password?: string; name?: string; ref?: string }>();
   if (!email || !password || password.length < 6 || !name) return c.json({ error: 'يرجى إدخال الاسم والبريد وكلمة مرور من 6 أحرف' }, 400);
   const normalizedEmail = email.trim().toLowerCase();
   if (await c.env.DB.prepare('SELECT id FROM users WHERE email = ?').bind(normalizedEmail).first()) {
     return c.json({ error: 'البريد مسجل مسبقاً' }, 409);
   }
+  let referredBy: string | null = null;
+  if (ref && ref.trim()) {
+    const refUser = await c.env.DB.prepare('SELECT id FROM users WHERE referral_code = ?').bind(ref.trim().toUpperCase()).first<{ id: string }>();
+    if (refUser) referredBy = refUser.id;
+  }
   const id = crypto.randomUUID();
-  await c.env.DB.prepare('INSERT INTO users (id, email, name, password_hash) VALUES (?, ?, ?, ?)')
-    .bind(id, normalizedEmail, name.trim(), await hashPassword(password))
+  const myCode = generateReferralCode();
+  await c.env.DB.prepare('INSERT INTO users (id, email, name, password_hash, referral_code, referred_by) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(id, normalizedEmail, name.trim(), await hashPassword(password), myCode, referredBy)
     .run();
   return c.json({ token: await signJwt({ sub: id, email: normalizedEmail, name: name.trim() }, c.env.JWT_SECRET || 'dev-secret') });
 });
@@ -205,7 +246,7 @@ app.post('/api/auth/login', async (c) => {
   return c.json({ token: await signJwt({ sub: user.id, email: user.email, name: user.name }, c.env.JWT_SECRET || 'dev-secret') });
 });
 
-for (const path of ['/api/sites/*', '/api/sites', '/api/ai/*', '/api/upgrades', '/api/notifications/*', '/api/notifications', '/api/support']) {
+for (const path of ['/api/sites/*', '/api/sites', '/api/ai/*', '/api/upgrades', '/api/notifications/*', '/api/notifications', '/api/support', '/api/affiliate', '/api/affiliate/*']) {
   app.use(path, async (c, next) => {
     const user = await getUserFromRequest(c);
     if (!user) return c.json({ error: 'Unauthorized' }, 401);
@@ -257,7 +298,7 @@ app.post('/api/ai/generate-site', async (c) => {
   try {
     if (!c.env.AI) return c.json({ error: 'Workers AI غير مفعل' }, 503);
     const user = c.get('user');
-    const { siteId } = await c.req.json<{ siteId?: string }>();
+    const { siteId, userPrompt } = await c.req.json<{ siteId?: string; userPrompt?: string }>();
     const site = await c.env.DB.prepare('SELECT * FROM sites WHERE id = ? AND owner_id = ?').bind(siteId || '', user.sub).first<SiteRecord>();
     if (!site) return c.json({ error: 'الموقع غير موجود' }, 404);
 
@@ -267,14 +308,17 @@ app.post('/api/ai/generate-site', async (c) => {
       return c.json({ error: `وصلت للحد المجاني (${maxAi} مرات AI). رقِّ إلى باقة Pro.` }, 403);
     }
 
-    const prompt = `أنت خبير تسويق. أنشئ محتوى لموقع بعنوان "${site.title}" في مجال "${site.category}". أعد JSON فقط بدون markdown:
-{"hero_title":"عنوان جذاب من 6 كلمات","hero_sub":"وصف من 12 كلمة","about_text":"نبذة قصيرة من جملتين","items":[{"name":"عنصر 1","price":"1,200 MRU","badge":"مميز","description":"وصف مختصر"},{"name":"عنصر 2","price":"800 MRU","badge":"جديد","description":"وصف مختصر"},{"name":"عنصر 3","price":"1,500 MRU","badge":"","description":"وصف مختصر"}]}`;
+    const descPart = userPrompt?.trim() ? `بناءً على طلب المستخدم: "${userPrompt.trim()}"` : `بعنوان "${site.title}" في مجال "${site.category}"`;
+    const prompt = `أنت خبير تصميم وتسويق لموقع في موريتانيا. أنشئ محتوى لموقع ${descPart}. اختر أنسب قالب من [store, creator, restaurant, portfolio, clinic, agency]. أعد JSON فقط بدون markdown:
+{"category":"store","hero_title":"عنوان جذاب من 6 كلمات","hero_sub":"وصف من 12 كلمة","about_text":"نبذة قصيرة من جملتين","items":[{"name":"عنصر 1","price":"1,200 MRU","badge":"مميز","description":"وصف مختصر"},{"name":"عنصر 2","price":"800 MRU","badge":"جديد","description":"وصف مختصر"},{"name":"عنصر 3","price":"1,500 MRU","badge":"","description":"وصف مختصر"}]}`;
 
     const aiRes = await c.env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', { messages: [{ role: 'user', content: prompt }], max_tokens: 700 });
     const parsed = safeParseAiJson(extractAiText(aiRes));
     if (!parsed) return c.json({ error: 'تعذر استخراج JSON، حاول مرة أخرى' }, 500);
-    await c.env.DB.prepare('UPDATE sites SET hero_title = ?, hero_sub = ?, about_text = ?, ai_uses = ai_uses + 1 WHERE id = ? AND owner_id = ?')
-      .bind(parsed.hero_title || site.hero_title, parsed.hero_sub || site.hero_sub, parsed.about_text || site.about_text, site.id, user.sub)
+    const validCats = new Set(['store', 'creator', 'restaurant', 'portfolio', 'clinic', 'agency']);
+    const nextCat = validCats.has(parsed.category) ? parsed.category : site.category;
+    await c.env.DB.prepare('UPDATE sites SET category = ?, hero_title = ?, hero_sub = ?, about_text = ?, ai_uses = ai_uses + 1 WHERE id = ? AND owner_id = ?')
+      .bind(nextCat, parsed.hero_title || site.hero_title, parsed.hero_sub || site.hero_sub, parsed.about_text || site.about_text, site.id, user.sub)
       .run();
 
     if (Array.isArray(parsed.items)) {
@@ -345,27 +389,65 @@ app.get('/api/sites', async (c) => {
 
 app.post('/api/sites', async (c) => {
   const user = c.get('user');
-  const [userRow, sitesRes, settings] = await Promise.all([
+  const adminEmail = (c.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const isAdmin = !!adminEmail && user.email.toLowerCase() === adminEmail;
+  const [userRow, sitesRes] = await Promise.all([
     c.env.DB.prepare('SELECT plan FROM users WHERE id = ?').bind(user.sub).first<{ plan: string }>(),
     c.env.DB.prepare('SELECT plan FROM sites WHERE owner_id = ?').bind(user.sub).all<{ plan: string }>(),
-    getPlatformSettings(c.env.DB),
   ]);
   const hasPro = userRow?.plan === 'pro' || sitesRes.results.some((s) => s.plan === 'pro');
-  const maxSites = Number(settings.free_max_sites || 2);
-  if (!hasPro && sitesRes.results.length >= maxSites) {
-    return c.json({ error: `الحد الأقصى للباقة المجانية هو ${maxSites} موقعين فقط.` }, 403);
+  if (!isAdmin && sitesRes.results.length >= 1) {
+    return c.json({ error: 'يُسمح بموقع واحد فقط لكل حساب. يمكنك تعديل موقعك الحالي.' }, 403);
   }
 
-  const body = await c.req.json<{ subdomain?: string; title?: string; category?: string }>();
+  const body = await c.req.json<{ subdomain?: string; title?: string; category?: string; description?: string }>();
   const sub = (body.subdomain || '').trim().toLowerCase();
   if (!/^[a-z0-9-]{3,32}$/.test(sub) || RESERVED_SUBDOMAINS.has(sub)) return c.json({ error: 'اسم النطاق غير صالح أو محجوز' }, 400);
   if (await c.env.DB.prepare('SELECT id FROM sites WHERE subdomain = ?').bind(sub).first()) return c.json({ error: 'النطاق مستخدم بالفعل' }, 409);
 
   const id = crypto.randomUUID();
-  const title = (body.title || sub).trim().slice(0, 80);
-  await c.env.DB.prepare('INSERT INTO sites (id, owner_id, subdomain, title, category, hero_title, hero_sub, plan) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, user.sub, sub, title, body.category || 'store', `مرحباً بكم في ${title}`, 'نقدم لكم أفضل الخدمات والمنتجات بجودة عالية.', hasPro ? 'pro' : 'free')
+  let title = (body.title || '').trim().slice(0, 80);
+  let category = body.category || 'store';
+  let heroTitle = `مرحباً بكم في ${title || sub}`;
+  let heroSub = 'نقدم لكم أفضل الخدمات والمنتجات بجودة عالية.';
+  let aboutText = '';
+  let themeJson = '{"color":"emerald","mode":"light","dir":"rtl"}';
+  let aiItems: any[] = [];
+  let aiUsed = 0;
+
+  if (body.description?.trim() && c.env.AI) {
+    try {
+      const prompt = `أنت خبير إنشاء مواقع في موريتانيا. وصف المشروع: "${body.description.trim()}". اختر أنسب قالب من [store, creator, restaurant, portfolio, clinic, agency] ولون من [emerald, blue, amber, rose, indigo, sky]. أعد JSON فقط بدون markdown:
+{"title":"اسم مناسب للمشروع","category":"store","color":"emerald","hero_title":"عنوان جذاب من 6 كلمات","hero_sub":"وصف من 12 كلمة","about_text":"نبذة قصيرة من جملتين","items":[{"name":"عنصر 1","price":"1,200 MRU","badge":"مميز","description":"وصف مختصر"},{"name":"عنصر 2","price":"800 MRU","badge":"جديد","description":"وصف مختصر"},{"name":"عنصر 3","price":"1,500 MRU","badge":"","description":"وصف مختصر"}]}`;
+      const aiRes = await c.env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', { messages: [{ role: 'user', content: prompt }], max_tokens: 700 });
+      const parsed = safeParseAiJson(extractAiText(aiRes));
+      if (parsed) {
+        const validCats = new Set(['store', 'creator', 'restaurant', 'portfolio', 'clinic', 'agency']);
+        const validCols = new Set(['emerald', 'blue', 'amber', 'rose', 'indigo', 'sky']);
+        if (!title && parsed.title) title = String(parsed.title).slice(0, 80);
+        if (validCats.has(parsed.category)) category = parsed.category;
+        if (parsed.hero_title) heroTitle = String(parsed.hero_title);
+        if (parsed.hero_sub) heroSub = String(parsed.hero_sub);
+        if (parsed.about_text) aboutText = String(parsed.about_text);
+        if (validCols.has(parsed.color)) themeJson = JSON.stringify({ color: parsed.color, mode: 'light', dir: 'rtl' });
+        if (Array.isArray(parsed.items)) aiItems = parsed.items.slice(0, 4);
+        aiUsed = 1;
+      }
+    } catch {}
+  }
+
+  if (!title) title = sub;
+  await c.env.DB.prepare('INSERT INTO sites (id, owner_id, subdomain, title, category, hero_title, hero_sub, about_text, theme_json, ai_uses, plan) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, user.sub, sub, title, category, heroTitle, heroSub, aboutText, themeJson, aiUsed, hasPro ? 'pro' : 'free')
     .run();
+
+  for (const it of aiItems) {
+    if (it?.name) {
+      await c.env.DB.prepare('INSERT INTO site_items (id, site_id, name, price, badge, description) VALUES (?, ?, ?, ?, ?, ?)')
+        .bind(crypto.randomUUID(), id, String(it.name), String(it.price || ''), String(it.badge || ''), String(it.description || ''))
+        .run();
+    }
+  }
   return c.json({ site: await c.env.DB.prepare('SELECT * FROM sites WHERE id = ?').bind(id).first<SiteRecord>() }, 201);
 });
 
@@ -484,22 +566,23 @@ app.use('/api/admin/*', async (c, next) => {
 });
 
 app.get('/api/admin/overview', async (c) => {
-  const [usersCnt, sitesCnt, leadsCnt, proCnt, viewsSum, pendingCnt, sitesRes, usersRes, upgradesRes, settings, postsRes] = await Promise.all([
+  const [usersCnt, sitesCnt, leadsCnt, proCnt, viewsSum, pendingCnt, sitesRes, usersRes, upgradesRes, settings, postsRes, payoutsRes] = await Promise.all([
     c.env.DB.prepare('SELECT COUNT(*) as cnt FROM users').first<{ cnt: number }>(),
     c.env.DB.prepare('SELECT COUNT(*) as cnt FROM sites').first<{ cnt: number }>(),
     c.env.DB.prepare('SELECT COUNT(*) as cnt FROM site_leads').first<{ cnt: number }>(),
     c.env.DB.prepare("SELECT COUNT(*) as cnt FROM sites WHERE plan = 'pro'").first<{ cnt: number }>(),
     c.env.DB.prepare('SELECT COALESCE(SUM(views_count), 0) as cnt FROM sites').first<{ cnt: number }>(),
     c.env.DB.prepare("SELECT COUNT(*) as cnt FROM upgrade_requests WHERE status = 'pending'").first<{ cnt: number }>(),
-    c.env.DB.prepare('SELECT s.id, s.subdomain, s.title, s.plan, s.views_count, s.is_active, u.email as owner_email FROM sites s JOIN users u ON s.owner_id = u.id ORDER BY s.created_at DESC LIMIT 200').all(),
+    c.env.DB.prepare('SELECT s.id, s.subdomain, s.title, s.plan, s.views_count, s.is_active, s.ads_enabled, u.email as owner_email FROM sites s JOIN users u ON s.owner_id = u.id ORDER BY s.created_at DESC LIMIT 200').all(),
     c.env.DB.prepare('SELECT u.id, u.name, u.email, u.plan, u.is_banned, (SELECT COUNT(*) FROM sites s WHERE s.owner_id = u.id) as site_count FROM users u ORDER BY u.created_at DESC LIMIT 200').all(),
     c.env.DB.prepare('SELECT r.*, s.title as site_title, s.subdomain, u.email as user_email FROM upgrade_requests r JOIN sites s ON r.site_id = s.id JOIN users u ON r.user_id = u.id ORDER BY r.created_at DESC LIMIT 100').all(),
     getPlatformSettings(c.env.DB),
     c.env.DB.prepare('SELECT id, slug, title, created_at FROM blog_posts ORDER BY created_at DESC LIMIT 100').all(),
+    c.env.DB.prepare('SELECT p.*, u.name as user_name, u.email as user_email FROM affiliate_payouts p JOIN users u ON p.user_id = u.id ORDER BY p.created_at DESC LIMIT 100').all().catch(() => ({ results: [] })),
   ]);
   return c.json({
     stats: { users: usersCnt?.cnt || 0, sites: sitesCnt?.cnt || 0, leads: leadsCnt?.cnt || 0, proSites: proCnt?.cnt || 0, totalViews: viewsSum?.cnt || 0, pendingUpgrades: pendingCnt?.cnt || 0 },
-    sites: sitesRes.results, users: usersRes.results, upgrades: upgradesRes.results, settings, posts: postsRes.results,
+    sites: sitesRes.results, users: usersRes.results, upgrades: upgradesRes.results, settings, posts: postsRes.results, payouts: payoutsRes.results,
   });
 });
 
@@ -511,6 +594,7 @@ app.patch('/api/admin/sites/:id', async (c) => {
     if (ownerRow) {
       await c.env.DB.prepare('UPDATE users SET plan = ? WHERE id = ?').bind(body.plan, ownerRow.owner_id).run();
       await c.env.DB.prepare('UPDATE sites SET plan = ? WHERE owner_id = ?').bind(body.plan, ownerRow.owner_id).run();
+      if (body.plan === 'pro') await creditAffiliateOnProUpgrade(c.env, ownerRow.owner_id);
     }
   }
   if (typeof body.is_active === 'number') await c.env.DB.prepare('UPDATE sites SET is_active = ? WHERE id = ?').bind(body.is_active, siteId).run();
@@ -537,6 +621,7 @@ app.patch('/api/admin/upgrades/:id', async (c) => {
     if (ownerRow) {
       await c.env.DB.prepare("UPDATE users SET plan = 'pro' WHERE id = ?").bind(ownerRow.owner_id).run();
       await c.env.DB.prepare("UPDATE sites SET plan = 'pro' WHERE owner_id = ?").bind(ownerRow.owner_id).run();
+      await creditAffiliateOnProUpgrade(c.env, ownerRow.owner_id);
     }
     await invalidateSiteCache(c.env, reqRow.site_id);
   }
@@ -555,6 +640,7 @@ app.post('/api/admin/users/:id/upgrade-all', async (c) => {
   const uid = c.req.param('id');
   await c.env.DB.prepare('UPDATE users SET plan = ? WHERE id = ?').bind(plan, uid).run();
   await c.env.DB.prepare('UPDATE sites SET plan = ? WHERE owner_id = ?').bind(plan, uid).run();
+  if (plan === 'pro') await creditAffiliateOnProUpgrade(c.env, uid);
   const { results } = await c.env.DB.prepare('SELECT id FROM sites WHERE owner_id = ?').bind(uid).all<{ id: string }>();
   for (const r of results) await invalidateSiteCache(c.env, r.id);
   return c.json({ ok: true });
@@ -719,6 +805,70 @@ app.post('/api/admin/support/:userId', async (c) => {
 });
 
 // Legal Pages (Privacy & Terms)
+
+// Affiliate User Endpoints
+app.get('/api/affiliate', async (c) => {
+  const user = c.get('user');
+  const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
+  const code = await ensureUserReferralCode(c.env.DB, user.sub);
+  const [uRow, refCnt, commCnt, payoutsRes, settings] = await Promise.all([
+    c.env.DB.prepare('SELECT affiliate_balance_mru, affiliate_total_earned FROM users WHERE id = ?').bind(user.sub).first<{ affiliate_balance_mru: number; affiliate_total_earned: number }>(),
+    c.env.DB.prepare('SELECT COUNT(*) as c FROM users WHERE referred_by = ?').bind(user.sub).first<{ c: number }>(),
+    c.env.DB.prepare('SELECT COUNT(*) as c FROM affiliate_commissions WHERE referrer_id = ?').bind(user.sub).first<{ c: number }>(),
+    c.env.DB.prepare('SELECT * FROM affiliate_payouts WHERE user_id = ? ORDER BY created_at DESC LIMIT 30').bind(user.sub).all(),
+    getPlatformSettings(c.env.DB),
+  ]);
+  return c.json({
+    referral_code: code,
+    referral_link: `https://${rootDomain}/?ref=${code}`,
+    balance_mru: uRow?.affiliate_balance_mru || 0,
+    total_earned: uRow?.affiliate_total_earned || 0,
+    total_referrals: refCnt?.c || 0,
+    pro_referrals: commCnt?.c || 0,
+    rate_pct: Number(settings.affiliate_rate_pct || 10),
+    min_payout: Number(settings.affiliate_min_payout || 200),
+    payouts: payoutsRes.results,
+  });
+});
+
+app.post('/api/affiliate/payout', async (c) => {
+  const user = c.get('user');
+  const body = await c.req.json<{ amount_mru?: number; phone?: string; payment_method?: string }>();
+  const settings = await getPlatformSettings(c.env.DB);
+  const minPayout = Number(settings.affiliate_min_payout || 200);
+  const amount = Math.floor(Number(body.amount_mru || 0));
+  if (!amount || amount < minPayout) return c.json({ error: `الحد الأدنى للسحب هو ${minPayout} MRU` }, 400);
+  if (!body.phone?.trim()) return c.json({ error: 'أدخل رقم الهاتف للتحويل' }, 400);
+
+  const upd = await c.env.DB.prepare('UPDATE users SET affiliate_balance_mru = affiliate_balance_mru - ? WHERE id = ? AND affiliate_balance_mru >= ?')
+    .bind(amount, user.sub, amount).run();
+  if (!upd.meta.changes) return c.json({ error: 'الرصيد غير كافٍ' }, 400);
+
+  await c.env.DB.prepare('INSERT INTO affiliate_payouts (id, user_id, amount_mru, phone, payment_method) VALUES (?, ?, ?, ?, ?)')
+    .bind(crypto.randomUUID(), user.sub, amount, body.phone.trim(), body.payment_method || 'بنكيلي (Bankily)').run();
+
+  if (c.env.ADMIN_TELEGRAM_ID && c.env.TELEGRAM_BOT_TOKEN) {
+    c.executionCtx.waitUntil(sendTelegramMessage(c.env.TELEGRAM_BOT_TOKEN, c.env.ADMIN_TELEGRAM_ID, `💸 طلب سحب عمولة جديد!\n👤 ${user.email}\n💰 المبلغ: ${amount} MRU\n📱 ${body.phone.trim()} (${body.payment_method || 'بنكيلي'})`));
+  }
+  return c.json({ ok: true });
+});
+
+app.patch('/api/admin/payouts/:id', async (c) => {
+  const id = c.req.param('id');
+  const { status } = await c.req.json<{ status?: 'paid' | 'rejected' }>();
+  const row = await c.env.DB.prepare('SELECT * FROM affiliate_payouts WHERE id = ?').bind(id).first<{ id: string; user_id: string; amount_mru: number; status: string }>();
+  if (!row || row.status !== 'pending') return c.json({ error: 'الطلب غير موجود أو تمت معالجته' }, 404);
+  const nextStatus = status === 'rejected' ? 'rejected' : 'paid';
+  await c.env.DB.prepare('UPDATE affiliate_payouts SET status = ? WHERE id = ?').bind(nextStatus, id).run();
+  if (nextStatus === 'rejected') {
+    await c.env.DB.prepare('UPDATE users SET affiliate_balance_mru = affiliate_balance_mru + ? WHERE id = ?').bind(row.amount_mru, row.user_id).run();
+    await c.env.DB.prepare('INSERT INTO notifications (id, user_id, title, body) VALUES (?, ?, ?, ?)').bind(crypto.randomUUID(), row.user_id, 'تحديث طلب السحب', `تم رفض طلب سحب ${row.amount_mru} MRU وإعادة المبلغ لرصيدك.`).run();
+  } else {
+    await c.env.DB.prepare('INSERT INTO notifications (id, user_id, title, body) VALUES (?, ?, ?, ?)').bind(crypto.randomUUID(), row.user_id, 'تم تحويل أرباحك!', `تم تحويل مبلغ ${row.amount_mru} MRU بنجاح.`).run();
+  }
+  return c.json({ ok: true });
+});
+
 app.get('/privacy', async (c) => {
   const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
   const st = await getPlatformSettings(c.env.DB);

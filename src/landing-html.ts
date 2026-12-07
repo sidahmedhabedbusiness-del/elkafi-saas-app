@@ -169,6 +169,10 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             <span>الدعم المباشر</span>
           </button>
+          <button data-dtab="affiliate" class="dtab flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold text-right">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <span>الأرباح والعمولات</span>
+          </button>
         </aside>
 
         <!-- Main Workspace -->
@@ -184,8 +188,9 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
           <div id="dpanel-content" class="dpanel glass border border-neutral-200/80 rounded-2xl p-5 shadow-sm space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-neutral-200/60">
               <div><h3 class="font-bold text-base">محتوى الموقع</h3><p id="ai-quota-hint" class="text-xs muted text-neutral-500"></p></div>
-              <div class="flex flex-wrap gap-2">
-                <button id="btn-ai-fill" class="px-3.5 py-2 rounded-xl bg-neutral-950 text-white text-xs font-bold inline-flex items-center gap-1.5">
+              <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                <input id="ai-custom-prompt" type="text" placeholder="اطلب من AI (مثال: حوله لمطعم مشويات)" class="inp flex-1 sm:w-56 px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white" />
+                <button id="btn-ai-fill" class="px-3.5 py-2 rounded-xl bg-neutral-950 text-white text-xs font-bold inline-flex items-center gap-1.5 shrink-0">
                   <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l2.4 7.4L22 12l-7.6 2.6L12 22l-2.4-7.4L2 12l7.6-2.6z"/></svg>
                   <span>توليد ذكي</span>
                 </button>
@@ -325,6 +330,34 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
               <button type="submit" class="px-5 py-2.5 rounded-xl bg-neutral-950 text-white text-xs font-bold">إرسال</button>
             </form>
           </div>
+
+          <!-- Affiliate Panel -->
+          <div id="dpanel-affiliate" class="dpanel hidden glass border border-neutral-200/80 rounded-2xl p-5 shadow-sm space-y-5">
+            <div>
+              <h3 class="font-bold text-base">برنامج العمل بالعمولة</h3>
+              <p id="aff-rate-hint" class="text-xs muted text-neutral-500 mt-0.5">شارك رابطك واربح عمولة عن كل مشترك Pro يسجل عبرك.</p>
+            </div>
+            <div class="p-3.5 rounded-2xl border border-neutral-200 soft-box bg-white flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input id="aff-link" type="text" readonly dir="ltr" class="inp flex-1 px-3 py-2 text-xs font-bold border border-neutral-300 rounded-xl bg-neutral-100" />
+              <button type="button" id="btn-copy-aff" class="btn-primary px-4 py-2 rounded-xl bg-neutral-950 text-white text-xs font-bold shrink-0">نسخ الرابط</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="glass border border-neutral-200 rounded-2xl p-3"><div class="text-[11px] muted text-neutral-500">المسجلون</div><div id="aff-refs" class="text-lg font-extrabold mt-0.5">0</div></div>
+              <div class="glass border border-neutral-200 rounded-2xl p-3"><div class="text-[11px] muted text-neutral-500">ترقيات Pro</div><div id="aff-pros" class="text-lg font-extrabold mt-0.5">0</div></div>
+              <div class="glass border border-neutral-200 rounded-2xl p-3"><div class="text-[11px] muted text-neutral-500">الرصيد المتاح</div><div id="aff-bal" class="text-lg font-extrabold text-emerald-600 mt-0.5">0 MRU</div></div>
+              <div class="glass border border-neutral-200 rounded-2xl p-3"><div class="text-[11px] muted text-neutral-500">إجمالي الأرباح</div><div id="aff-tot" class="text-lg font-extrabold mt-0.5">0 MRU</div></div>
+            </div>
+            <form id="aff-payout-form" class="p-4 rounded-2xl border border-neutral-200 space-y-3">
+              <div class="flex items-center justify-between"><span class="text-xs font-bold">طلب سحب الأرباح</span><span id="aff-min-lbl" class="text-[11px] muted text-neutral-500">الحد الأدنى: 200 MRU</span></div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <input id="aff-amount" type="number" min="200" required placeholder="المبلغ (MRU)" class="inp px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white" />
+                <input id="aff-phone" type="text" dir="ltr" required placeholder="رقم الهاتف (+222...)" class="inp px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white" />
+                <select id="aff-method" class="inp px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white"><option value="بنكيلي (Bankily)">بنكيلي (Bankily)</option><option value="سداد (Sedad)">سداد (Sedad)</option><option value="مصرفي (Masrvi)">مصرفي (Masrvi)</option></select>
+              </div>
+              <button type="submit" class="btn-primary w-full sm:w-auto sm:px-6 py-2.5 rounded-xl bg-neutral-950 text-white text-xs font-bold">إرسال طلب السحب</button>
+            </form>
+            <div id="aff-payouts-list" class="space-y-2"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -352,6 +385,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
       <div class="grid grid-cols-2 gap-2.5 text-xs font-bold">
         <button data-dtab="domain" class="more-dtab flex items-center gap-2.5 p-3.5 rounded-2xl border border-neutral-200 text-right"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg><span>الدومين الخارجي</span></button>
         <button data-dtab="support" class="more-dtab flex items-center gap-2.5 p-3.5 rounded-2xl border border-neutral-200 text-right"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>الدعم المباشر</span></button>
+        <button data-dtab="affiliate" class="more-dtab col-span-2 flex items-center gap-2.5 p-3.5 rounded-2xl border border-neutral-200 text-right"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>الأرباح والعمولات (10%)</span></button>
         <a href="/pricing" class="flex items-center gap-2.5 p-3.5 rounded-2xl border border-neutral-200 text-right"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>الأسعار والباقات</span></a>
         <a href="/blog" class="flex items-center gap-2.5 p-3.5 rounded-2xl border border-neutral-200 text-right"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>المدونة</span></a>
       </div>
@@ -367,9 +401,9 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
           <input id="ns-sub" type="text" required pattern="[a-z0-9-]{3,32}" placeholder="myshop" class="inp flex-1 px-3 py-2.5 text-sm focus:outline-none min-w-0" />
           <span class="bg-neutral-100 text-neutral-600 px-3 py-2.5 text-xs font-semibold border-l border-neutral-300 flex items-center">.${rootDomain}</span>
         </div>
-        <input id="ns-title" type="text" required placeholder="اسم المشروع" class="inp w-full px-3 py-2.5 text-sm border border-neutral-300 rounded-xl" />
-        <select id="ns-cat" class="inp w-full px-3 py-2.5 text-sm border border-neutral-300 rounded-xl bg-white"><option value="store">متجر إلكتروني</option><option value="creator">صانع محتوى</option><option value="restaurant">مطعم</option><option value="portfolio">معرض أعمال</option><option value="clinic">عيادة</option><option value="agency">شركة / أكاديمية</option></select>
-        <button type="submit" class="w-full bg-neutral-950 text-white font-bold py-2.5 rounded-xl text-sm">إنشاء الموقع</button>
+        <textarea id="ns-prompt" rows="3" required placeholder="اوصف مشروعك للذكاء الاصطناعي (مثال: متجر عطور نسائية في نواكشوط بتوصيل سريع)..." class="inp w-full px-3 py-2.5 text-sm border border-neutral-300 rounded-xl"></textarea>
+        <input id="ns-title" type="text" placeholder="اسم المشروع (اختياري — يقترحه AI)" class="inp w-full px-3 py-2.5 text-sm border border-neutral-300 rounded-xl" />
+        <button type="submit" id="ns-submit" class="btn-primary w-full bg-neutral-950 text-white font-bold py-3 rounded-xl text-sm">إنشاء الموقع بالذكاء الاصطناعي</button>
       </form>
     </div>
   </div>
@@ -422,6 +456,10 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
       { id: 'rose', name: 'ياقوتي (Pro)', hex: '#be123c', pro: true },
       { id: 'cyan', name: 'سماوي (Pro)', hex: '#0e7490', pro: true }
     ];
+    try {
+      const refParam = new URLSearchParams(location.search).get('ref');
+      if (refParam) localStorage.setItem('elkafi_ref', refParam.trim().toUpperCase());
+    } catch {}
     let token = '', sites = [], currentSiteId = '', activeDtab = 'content', authMode = 'login', isAdmin = false, selectedColor = 'emerald', creatorLinks = [], customColorsUsed = false;
     let limits = { free_max_sites: 2, free_max_items: 6, free_max_ai: 3, pro_price_mru: '500 MRU / شهر', payment_phone: '+22237239866', global_banner: '' };
     try { token = localStorage.getItem('elkafi_token') || ''; } catch {}
@@ -509,7 +547,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
         const on = b.dataset.dtab === tab;
         b.className = 'dtab flex items-center ' + (b.dataset.dtab === 'leads' ? 'justify-between ' : 'gap-2.5 ') + 'px-3.5 py-2.5 rounded-xl text-xs font-bold text-right transition ' + (on ? 'dtab-on bg-neutral-950 text-white' : 'text-neutral-600 hover:bg-neutral-100');
       });
-      const isMoreTab = (tab === 'domain' || tab === 'support');
+      const isMoreTab = (tab === 'domain' || tab === 'support' || tab === 'affiliate');
       document.querySelectorAll('.dtab-mob').forEach(b => {
         const on = b.id === 'btn-mob-more' ? isMoreTab : (b.dataset.dtab === tab);
         b.className = 'dtab-mob relative py-1.5 flex flex-col items-center gap-1 transition ' + (on ? 'dtab-mob-on text-neutral-950' : 'text-neutral-500');
@@ -517,6 +555,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
         if (ind) ind.classList.toggle('hidden', !on);
       });
       if (tab === 'support') loadChat();
+      if (tab === 'affiliate') loadAffiliate();
     }
     document.querySelectorAll('.dtab, .dtab-mob[data-dtab], .more-dtab').forEach(b => b.onclick = () => switchDtab(b.dataset.dtab));
     document.getElementById('btn-mob-more').onclick = () => {
@@ -531,7 +570,8 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
       const errEl = document.getElementById('auth-err'); errEl.classList.add('hidden');
       try {
         const path = authMode === 'login' ? '/api/auth/login' : '/api/auth/register';
-        const res = await api(path, { method: 'POST', body: JSON.stringify({ email: document.getElementById('auth-email').value.trim(), password: document.getElementById('auth-pass').value, name: document.getElementById('auth-name').value.trim() }) });
+        let refCode = ''; try { refCode = localStorage.getItem('elkafi_ref') || ''; } catch {}
+        const res = await api(path, { method: 'POST', body: JSON.stringify({ email: document.getElementById('auth-email').value.trim(), password: document.getElementById('auth-pass').value, name: document.getElementById('auth-name').value.trim(), ref: refCode }) });
         token = res.token;
         try { localStorage.setItem('elkafi_token', token); } catch {}
         await loadDashboard();
@@ -648,6 +688,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
     };
 
     function renderSites() {
+      document.getElementById('btn-open-create').classList.toggle('hidden', !isAdmin && sites.length >= 1);
       const empty = document.getElementById('sites-empty'), editor = document.getElementById('site-editor'), actions = document.getElementById('site-actions-bar');
       if (sites.length === 0) { empty.classList.remove('hidden'); editor.classList.add('hidden'); actions.classList.add('hidden'); return; }
       empty.classList.add('hidden'); editor.classList.remove('hidden'); actions.classList.remove('hidden');
@@ -808,7 +849,8 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
     document.getElementById('btn-ai-fill').onclick = async () => {
       const btn = document.getElementById('btn-ai-fill'); btn.disabled = true;
       try {
-        const res = await api('/api/ai/generate-site', { method: 'POST', body: JSON.stringify({ siteId: currentSiteId }) });
+        const userPrompt = (document.getElementById('ai-custom-prompt')?.value || '').trim();
+        const res = await api('/api/ai/generate-site', { method: 'POST', body: JSON.stringify({ siteId: currentSiteId, userPrompt }) });
         sites = sites.map(s => s.id === currentSiteId ? res.site : s); toast('تم التوليد بنجاح'); loadSiteDetails();
       } catch (err) { toast(err.message, 'err'); } finally { btn.disabled = false; }
     };
@@ -838,10 +880,40 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
     document.getElementById('btn-close-create').onclick = () => { document.getElementById('create-modal').classList.add('hidden'); document.getElementById('create-modal').classList.remove('flex'); };
     document.getElementById('new-site-form').onsubmit = async (e) => {
       e.preventDefault();
+      const btn = document.getElementById('ns-submit');
+      btn.disabled = true; btn.textContent = 'جارٍ الإنشاء بالذكاء الاصطناعي...';
       try {
-        const res = await api('/api/sites', { method: 'POST', body: JSON.stringify({ subdomain: document.getElementById('ns-sub').value.trim().toLowerCase(), title: document.getElementById('ns-title').value.trim(), category: document.getElementById('ns-cat').value }) });
+        const res = await api('/api/sites', { method: 'POST', body: JSON.stringify({ subdomain: document.getElementById('ns-sub').value.trim().toLowerCase(), title: document.getElementById('ns-title').value.trim(), description: document.getElementById('ns-prompt').value.trim() }) });
         sites.unshift(res.site); currentSiteId = res.site.id; e.target.reset();
         document.getElementById('btn-close-create').click(); renderSites(); toast('تم إنشاء الموقع بنجاح');
+      } catch (err) { toast(err.message, 'err'); } finally { btn.disabled = false; btn.textContent = 'إنشاء الموقع بالذكاء الاصطناعي'; }
+    };
+
+    async function loadAffiliate() {
+      try {
+        const d = await api('/api/affiliate');
+        document.getElementById('aff-link').value = d.referral_link || '';
+        document.getElementById('aff-refs').textContent = d.total_referrals || 0;
+        document.getElementById('aff-pros').textContent = d.pro_referrals || 0;
+        document.getElementById('aff-bal').textContent = (d.balance_mru || 0) + ' MRU';
+        document.getElementById('aff-tot').textContent = (d.total_earned || 0) + ' MRU';
+        document.getElementById('aff-rate-hint').textContent = 'شارك رابطك واربح عمولة ' + (d.rate_pct || 10) + '% عن كل مشترك Pro يسجل عبرك.';
+        document.getElementById('aff-min-lbl').textContent = 'الحد الأدنى: ' + (d.min_payout || 200) + ' MRU';
+        document.getElementById('aff-amount').min = d.min_payout || 200;
+        document.getElementById('aff-payouts-list').innerHTML = (d.payouts || []).map(p =>
+          '<div class="p-3 rounded-xl border border-neutral-200 flex items-center justify-between text-xs"><div><strong>' + p.amount_mru + ' MRU</strong> • ' + p.payment_method + ' (<span dir="ltr">' + p.phone + '</span>)</div><span class="px-2 py-0.5 rounded-lg font-bold ' + (p.status === 'paid' ? 'bg-emerald-100 text-emerald-800' : p.status === 'rejected' ? 'bg-rose-100 text-rose-700' : 'bg-neutral-100') + '">' + p.status + '</span></div>'
+        ).join('') || '<div class="text-xs muted text-neutral-500">لا توجد طلبات سحب بعد.</div>';
+      } catch {}
+    }
+    document.getElementById('btn-copy-aff').onclick = () => {
+      const v = document.getElementById('aff-link').value;
+      if (v) { navigator.clipboard?.writeText(v); toast('تم نسخ رابط العمولة'); }
+    };
+    document.getElementById('aff-payout-form').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await api('/api/affiliate/payout', { method: 'POST', body: JSON.stringify({ amount_mru: Number(document.getElementById('aff-amount').value), phone: document.getElementById('aff-phone').value.trim(), payment_method: document.getElementById('aff-method').value }) });
+        e.target.reset(); toast('تم إرسال طلب السحب بنجاح'); loadAffiliate();
       } catch (err) { toast(err.message, 'err'); }
     };
 
