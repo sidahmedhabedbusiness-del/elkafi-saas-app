@@ -258,7 +258,7 @@ export function renderAdminHtml(rootDomain: string): string {
 
         document.getElementById('admin-payouts').innerHTML = (data.payouts || []).map(p =>
           '<div class="p-4 rounded-xl border border-neutral-200 bg-white flex flex-wrap items-center justify-between gap-3"><div class="text-xs space-y-1"><div class="font-bold text-sm">' + (p.user_name || '') + ' (' + (p.user_email || '') + ')</div><div>المبلغ: <strong>' + p.amount_mru + ' MRU</strong> • ' + p.payment_method + ' • <span dir="ltr">' + p.phone + '</span></div></div>' +
-          (p.status === 'pending' ? '<div class="flex gap-2"><button onclick="handlePayout(\'' + p.id + '\', \'paid\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-700 text-white">تم التحويل</button><button onclick="handlePayout(\'' + p.id + '\', \'rejected\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700">رفض وإرجاع</button></div>' : '<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-neutral-100">' + p.status + '</span>') + '</div>'
+          (p.status === 'pending' ? '<div class="flex gap-2"><button onclick="handlePayout(\\'' + p.id + '\\', \\'paid\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-700 text-white">تم التحويل</button><button onclick="handlePayout(\\'' + p.id + '\\', \\'rejected\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700">رفض وإرجاع</button></div>' : '<span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-neutral-100">' + p.status + '</span>') + '</div>'
         ).join('') || '<div class="text-sm text-neutral-400">لا توجد طلبات سحب.</div>';
 
         document.getElementById('admin-upgrades').innerHTML = (data.upgrades || []).map(u =>
