@@ -86,7 +86,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
   try { social = { ...social, ...JSON.parse(site.social_json || '{}') }; } catch {}
   try { creatorLinks = JSON.parse(site.links_json || '[]'); } catch {}
 
-  const isPro = site.plan === 'pro';
+  const isPro = true;
   const colorKey = isPro ? theme.color : (theme.color === 'slate' ? 'slate' : 'emerald');
   const basePal = COLOR_MAP[colorKey] || COLOR_MAP.emerald;
   const customAccent = isPro ? safeHex(theme.accentColor) : '';
@@ -284,9 +284,9 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
     ${videoHtml}
     ${itemsGridHtml}
     ${
-      adsHtml && !isPro
+      adsHtml
         ? `<aside id="elkafi-native-ad" aria-label="إعلان" class="rounded-2xl border ${borderCol} ${bgCard} p-4 shadow-sm ${isCreator ? 'max-w-2xl mx-auto' : ''}">
-            <div class="text-[10px] font-bold ${textMuted} mb-2 flex items-center justify-between"><span>إعلان</span><a href="https://${rootDomain}/pricing" target="_blank" rel="noopener noreferrer" class="hover:underline">أزل الإعلانات</a></div>
+            <div class="text-[10px] font-bold ${textMuted} mb-2"><span>إعلان</span></div>
             <div class="overflow-hidden rounded-xl">${adsHtml}</div>
           </aside>`
         : ''
@@ -339,7 +339,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
   <footer style="${footerCustomStyle}" class="px-6 py-6 border-t ${borderCol} flex flex-wrap items-center justify-between gap-2 text-xs ${textMuted} max-w-6xl w-full mx-auto">
     <span>© ${new Date().getFullYear()} ${esc(site.title)}</span>
     ${socialLinks ? `<div>${socialLinks}</div>` : ''}
-    ${!isPro ? `<a href="https://${esc(rootDomain)}" class="font-semibold hover:underline">${labels.powered} • ${esc(rootDomain)}</a>` : ''}
+    `<a href="https://${esc(rootDomain)}" class="font-semibold hover:underline">${labels.powered} • ${esc(rootDomain)}</a>`
   </footer>
 
   <script>

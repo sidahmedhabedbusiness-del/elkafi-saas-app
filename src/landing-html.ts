@@ -55,7 +55,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
         <img src="/logo.png" alt="الكافي" class="h-9 sm:h-10 w-auto object-contain" />
       </a>
       <div class="flex items-center gap-1.5 sm:gap-2">
-        <a href="/pricing" class="px-2.5 py-1.5 rounded-xl border border-neutral-200 text-xs font-bold hover:bg-neutral-100">الأسعار</a>
+        <a href="/pricing" class="px-2.5 py-1.5 rounded-xl border border-neutral-200 text-xs font-bold hover:bg-neutral-100">المميزات</a>
         <a href="/blog" class="px-2.5 py-1.5 rounded-xl border border-neutral-200 text-xs font-bold hover:bg-neutral-100">المدونة</a>
         <button id="btn-ui-mode" class="p-2 rounded-xl border border-neutral-200 hover:bg-neutral-100" aria-label="تبديل المظهر"></button>
         <div id="notif-wrap" class="relative hidden">
@@ -134,7 +134,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
           <a id="site-live-link" href="#" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-neutral-100 border border-neutral-300 text-xs font-bold" dir="ltr"></a>
           <button id="btn-copy-link" class="px-3 py-2 rounded-xl border border-neutral-300 text-xs font-bold">نسخ</button>
           <button id="btn-qr" class="px-3 py-2 rounded-xl border border-neutral-300 text-xs font-bold">QR</button>
-          <button id="btn-open-upgrade" class="px-3 py-2 rounded-xl bg-neutral-950 text-white text-xs font-bold">ترقية Pro</button>
+          
         </div>
       </div>
 
@@ -210,7 +210,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
                   <label class="px-3 py-2 rounded-xl bg-neutral-950 text-white text-xs font-bold cursor-pointer whitespace-nowrap">رفع صورة<input id="logo-file" type="file" accept="image/*" class="hidden" /></label>
                 </div>
               </div>
-              <div class="sm:col-span-2"><label class="block text-xs font-semibold mb-1">شريط إعلان أعلى الموقع (Pro)</label><input id="ed-announcement" type="text" placeholder="توصيل مجاني اليوم!" class="inp w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl" /></div>
+              <div class="sm:col-span-2"><label class="block text-xs font-semibold mb-1">شريط إعلان أعلى الموقع</label><input id="ed-announcement" type="text" placeholder="توصيل مجاني اليوم!" class="inp w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl" /></div>
               <div><label class="block text-xs font-semibold mb-1">القالب / المجال</label><select id="ed-category" class="inp w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white"><option value="store">متجر إلكتروني</option><option value="creator">صانع محتوى</option><option value="restaurant">مطعم</option><option value="portfolio">معرض أعمال</option><option value="clinic">عيادة طبية</option><option value="agency">شركة / أكاديمية</option></select></div>
               <div>
                 <label class="block text-xs font-semibold mb-1">معرّف تيليجرام (Chat ID)</label>
@@ -237,7 +237,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
             <div id="color-swatches" class="flex flex-wrap gap-2.5"></div>
             <div class="p-4 rounded-2xl border border-neutral-200 space-y-3">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-bold">تخصيص ألوان الأجزاء (ميزة Pro)</span>
+                <span class="text-xs font-bold">تخصيص ألوان الأجزاء</span>
                 <button type="button" id="btn-reset-colors" class="text-[11px] font-bold text-neutral-500 hover:text-neutral-950">إعادة للافتراضي</button>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
@@ -304,7 +304,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
 
           <!-- Custom Domain -->
           <div id="dpanel-domain" class="dpanel hidden glass border border-neutral-200/80 rounded-2xl p-5 shadow-sm space-y-4">
-            <h3 class="font-bold text-base">ربط دومين خارجي (Pro)</h3>
+            <h3 class="font-bold text-base">ربط دومين خارجي</h3>
             <div class="p-3 rounded-xl bg-neutral-100 border border-neutral-200 text-xs">أضف سجل <code>CNAME</code> في DNS دومينك يشير إلى <strong dir="ltr">customers.${rootDomain}</strong></div>
             <div class="flex flex-col sm:flex-row gap-2">
               <input id="ed-custom-domain" type="text" dir="ltr" placeholder="shop.mybrand.com" class="inp flex-1 px-3 py-2 text-sm border border-neutral-300 rounded-xl" />
@@ -314,7 +314,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
 
           <!-- Leads -->
           <div id="dpanel-leads" class="dpanel hidden glass border border-neutral-200/80 rounded-2xl p-5 shadow-sm space-y-3">
-            <div class="flex items-center justify-between"><h3 class="font-bold text-base">الطلبات</h3><button id="btn-export-csv" class="px-3 py-1.5 rounded-xl bg-neutral-950 text-white text-xs font-bold">تصدير CSV (Pro)</button></div>
+            <div class="flex items-center justify-between"><h3 class="font-bold text-base">الطلبات</h3><button id="btn-export-csv" class="px-3 py-1.5 rounded-xl bg-neutral-950 text-white text-xs font-bold">تصدير CSV</button></div>
             <div id="leads-wrap" class="space-y-2.5"></div>
           </div>
 
@@ -386,7 +386,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
         <button data-dtab="domain" class="more-dtab flex items-center gap-2.5 p-3.5 rounded-2xl border border-neutral-200 text-right"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg><span>الدومين الخارجي</span></button>
         <button data-dtab="support" class="more-dtab flex items-center gap-2.5 p-3.5 rounded-2xl border border-neutral-200 text-right"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>الدعم المباشر</span></button>
         <button data-dtab="affiliate" class="more-dtab col-span-2 flex items-center gap-2.5 p-3.5 rounded-2xl border border-neutral-200 text-right"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>الأرباح والعمولات (10%)</span></button>
-        <a href="/pricing" class="flex items-center gap-2.5 p-3.5 rounded-2xl border border-neutral-200 text-right"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>الأسعار والباقات</span></a>
+        <a href="/pricing" class="flex items-center gap-2.5 p-3.5 rounded-2xl border border-neutral-200 text-right"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span>المميزات والباقة المجانية</span></a>
         <a href="/blog" class="flex items-center gap-2.5 p-3.5 rounded-2xl border border-neutral-200 text-right"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span>المدونة</span></a>
       </div>
     </div>
@@ -408,22 +408,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
     </div>
   </div>
 
-  <!-- Upgrade Pro Modal -->
-  <div id="upgrade-modal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
-    <div class="card bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
-      <div class="flex items-center justify-between"><h3 class="font-bold text-base">الترقية إلى باقة Pro</h3><button id="btn-close-upgrade" class="font-bold text-sm">✕</button></div>
-      <div class="p-3.5 rounded-xl bg-neutral-100 border border-neutral-200 text-xs space-y-1">
-        <div>السعر: <strong id="up-price-lbl">500 MRU / شهر</strong></div>
-        <div>حوّل عبر بنكيلي / سداد / مصرفي إلى: <strong dir="ltr" id="up-phone-lbl">+22237239866</strong></div>
-      </div>
-      <form id="upgrade-form" class="space-y-3">
-        <input id="up-phone" type="text" required dir="ltr" placeholder="رقم هاتفك (+222...)" class="inp w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl" />
-        <select id="up-method" class="inp w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl bg-white"><option value="بنكيلي (Bankily)">بنكيلي (Bankily)</option><option value="سداد (Sedad)">سداد (Sedad)</option><option value="مصرفي (Masrvi)">مصرفي (Masrvi)</option></select>
-        <input id="up-ref" type="text" required placeholder="رقم العملية / الإيصال" class="inp w-full px-3 py-2 text-sm border border-neutral-300 rounded-xl" />
-        <button type="submit" class="w-full bg-neutral-950 text-white font-bold py-2.5 rounded-xl text-sm">إرسال طلب الترقية</button>
-      </form>
-    </div>
-  </div>
+
 
   <!-- QR Modal -->
   <div id="qr-modal" class="fixed inset-0 z-50 bg-black/50 hidden items-center justify-center p-4">
@@ -449,12 +434,12 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
     const SVG_MOON = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
     const SVG_SUN = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/></svg>';
     const COLORS = [
-      { id: 'emerald', name: 'زمردي', hex: '#047857', pro: false },
-      { id: 'slate', name: 'أسود', hex: '#0f172a', pro: false },
-      { id: 'indigo', name: 'نيلي (Pro)', hex: '#4338ca', pro: true },
-      { id: 'amber', name: 'ذهبي (Pro)', hex: '#b45309', pro: true },
-      { id: 'rose', name: 'ياقوتي (Pro)', hex: '#be123c', pro: true },
-      { id: 'cyan', name: 'سماوي (Pro)', hex: '#0e7490', pro: true }
+      { id: 'emerald', name: 'زمردي', hex: '#047857' },
+      { id: 'slate', name: 'أسود', hex: '#0f172a' },
+      { id: 'indigo', name: 'نيلي', hex: '#4338ca' },
+      { id: 'amber', name: 'ذهبي', hex: '#b45309' },
+      { id: 'rose', name: 'ياقوتي', hex: '#be123c' },
+      { id: 'cyan', name: 'سماوي', hex: '#0e7490' }
     ];
     try {
       const refParam = new URLSearchParams(location.search).get('ref');
@@ -642,8 +627,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
           const gb = document.getElementById('global-banner');
           if (limits.global_banner) { gb.textContent = limits.global_banner; gb.classList.remove('hidden'); }
           else gb.classList.add('hidden');
-          document.getElementById('up-price-lbl').textContent = limits.pro_price_mru;
-          document.getElementById('up-phone-lbl').textContent = limits.payment_phone;
+
         }
         document.getElementById('view-public').classList.add('hidden');
         document.getElementById('view-dash').classList.remove('hidden');
@@ -661,18 +645,15 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
       }
     }
 
-    function renderSwatches(isPro) {
-      document.getElementById('color-swatches').innerHTML = COLORS.map(c => {
-        const locked = c.pro && !isPro;
-        return '<button type="button" onclick="pickColor(\\'' + c.id + '\\',' + locked + ')" class="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold ' + (selectedColor === c.id ? 'border-neutral-950 ring-2 ring-neutral-300' : 'border-neutral-300') + (locked ? ' opacity-60' : '') + '">' +
-        '<span class="w-4 h-4 rounded-full border border-neutral-400/60" style="background:' + c.hex + '"></span><span>' + c.name + '</span></button>';
-      }).join('');
+    function renderSwatches() {
+      document.getElementById('color-swatches').innerHTML = COLORS.map(c =>
+        '<button type="button" onclick="pickColor(\\'' + c.id + '\\')" class="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs font-bold ' + (selectedColor === c.id ? 'border-neutral-950 ring-2 ring-neutral-300' : 'border-neutral-300') + '">' +
+        '<span class="w-4 h-4 rounded-full border border-neutral-400/60" style="background:' + c.hex + '"></span><span>' + c.name + '</span></button>'
+      ).join('');
     }
-    window.pickColor = (id, locked) => {
-      if (locked) { toast('هذا اللون متاح في باقة Pro فقط', 'err'); return; }
+    window.pickColor = (id) => {
       selectedColor = id;
-      const s = sites.find(x => x.id === currentSiteId);
-      renderSwatches(s?.plan === 'pro');
+      renderSwatches();
     };
 
     ['col-header', 'col-footer', 'col-accent', 'col-bg'].forEach(id => {
@@ -704,7 +685,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
     async function loadSiteDetails() {
       const site = sites.find(s => s.id === currentSiteId);
       if (!site) return;
-      const isPro = site.plan === 'pro';
+      const isPro = true;
       const liveUrl = 'https://' + site.subdomain + '.' + ROOT;
       const link = document.getElementById('site-live-link');
       link.href = liveUrl; link.textContent = site.subdomain + '.' + ROOT;
@@ -714,12 +695,12 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
         document.getElementById('qr-url-lbl').textContent = liveUrl;
         document.getElementById('qr-modal').classList.remove('hidden'); document.getElementById('qr-modal').classList.add('flex');
       };
-      document.getElementById('btn-open-upgrade').classList.toggle('hidden', isPro);
+      
 
       document.getElementById('stat-views').textContent = site.views_count || 0;
-      document.getElementById('stat-plan').textContent = isPro ? 'Pro' : 'Free';
-      document.getElementById('stat-ai').textContent = isPro ? 'غير محدود' : ((site.ai_uses || 0) + ' / ' + limits.free_max_ai);
-      document.getElementById('ai-quota-hint').textContent = isPro ? 'مفتوح لباقة Pro' : ('المتبقي: ' + Math.max(0, Number(limits.free_max_ai) - (site.ai_uses || 0)));
+      document.getElementById('stat-plan').textContent = 'مجاني شامل';
+      document.getElementById('stat-ai').textContent = 'غير محدود';
+      document.getElementById('ai-quota-hint').textContent = 'مفتوح للجميع';
 
       document.getElementById('ed-category').value = site.category || 'store';
       document.getElementById('ed-tg').value = site.telegram_chat_id || '';
@@ -738,7 +719,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
 
       const th = JSON.parse(site.theme_json || '{}');
       selectedColor = th.color || 'emerald';
-      renderSwatches(isPro);
+      renderSwatches();
       customColorsUsed = !!(th.headerColor || th.footerColor || th.accentColor || th.bgColor);
       document.getElementById('col-header').value = th.headerColor || '#ffffff';
       document.getElementById('col-footer').value = th.footerColor || '#ffffff';
@@ -804,7 +785,7 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
 
     document.getElementById('btn-export-csv').onclick = () => {
       const site = sites.find(s => s.id === currentSiteId);
-      if (site?.plan !== 'pro') { toast('تصدير CSV متاح في باقة Pro فقط', 'err'); return; }
+      if (!site) return;
       const rows = [['الاسم', 'الهاتف', 'الرسالة', 'الحالة', 'التاريخ'], ...(window.__leadsCache || []).map(l => [l.customer_name, l.customer_phone, l.message.replace(/\\n/g, ' '), l.status, l.created_at])];
       const csv = '\\uFEFF' + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\\n');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
@@ -917,17 +898,10 @@ export function renderLandingAndDashboardHtml(rootDomain: string, googleVerify =
       } catch (err) { toast(err.message, 'err'); }
     };
 
-    document.getElementById('btn-open-upgrade').onclick = () => { document.getElementById('upgrade-modal').classList.remove('hidden'); document.getElementById('upgrade-modal').classList.add('flex'); };
-    document.getElementById('btn-close-upgrade').onclick = () => { document.getElementById('upgrade-modal').classList.add('hidden'); document.getElementById('upgrade-modal').classList.remove('flex'); };
+
     document.getElementById('btn-close-qr').onclick = () => { document.getElementById('qr-modal').classList.add('hidden'); document.getElementById('qr-modal').classList.remove('flex'); };
 
-    document.getElementById('upgrade-form').onsubmit = async (e) => {
-      e.preventDefault();
-      try {
-        await api('/api/upgrades', { method: 'POST', body: JSON.stringify({ site_id: currentSiteId, phone: document.getElementById('up-phone').value.trim(), payment_method: document.getElementById('up-method').value, transaction_ref: document.getElementById('up-ref').value.trim() }) });
-        e.target.reset(); document.getElementById('btn-close-upgrade').click(); toast('تم إرسال طلب الترقية');
-      } catch (err) { toast(err.message, 'err'); }
-    };
+
 
     function renderCreatorLinks() {
       const wrap = document.getElementById('creator-links-wrap');

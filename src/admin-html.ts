@@ -136,8 +136,8 @@ export function renderAdminHtml(rootDomain: string): string {
       <div class="pt-4 border-t border-neutral-200 space-y-3">
         <div class="flex items-center justify-between">
           <div>
-            <h3 class="font-bold text-sm">إعلانات المنصة (للمواقع المجانية)</h3>
-            <p class="text-[11px] text-neutral-500">تظهر داخل محتوى المواقع المجانية المفعّلة فقط، ولا تظهر أبداً في باقة Pro.</p>
+            <h3 class="font-bold text-sm">إعلانات المنصة (لجميع المواقع)</h3>
+            <p class="text-[11px] text-neutral-500">تظهر داخل محتوى جميع المواقع المفعّلة لدعم استمرار المنصة مجاناً للجميع.</p>
           </div>
           <label class="relative inline-flex items-center cursor-pointer">
             <input id="set-ads-enabled" type="checkbox" class="sr-only peer" />
@@ -239,7 +239,7 @@ export function renderAdminHtml(rootDomain: string): string {
       document.getElementById('admin-sites').innerHTML = filtered.map(s =>
         '<div class="p-4 rounded-xl border border-neutral-200 bg-white flex flex-wrap items-center justify-between gap-3">' +
           '<div><div class="font-bold text-sm">' + s.title + ' <span class="text-xs text-neutral-500" dir="ltr">(' + s.subdomain + '.' + ROOT + ')</span></div><div class="text-xs text-neutral-500 mt-0.5">' + s.owner_email + ' • الزيارات: <strong>' + (s.views_count || 0) + '</strong> • <strong>' + s.plan + '</strong></div></div>' +
-          '<div class="flex flex-wrap gap-2">' + (s.plan !== 'pro' ? '<button onclick="toggleSiteAds(\\'' + s.id + '\\', ' + (s.ads_enabled === 0 ? 1 : 0) + ')" class="text-xs font-bold px-3 py-1.5 rounded-lg ' + (s.ads_enabled === 0 ? 'bg-neutral-100 text-neutral-600' : 'bg-emerald-100 text-emerald-800') + '">' + (s.ads_enabled === 0 ? 'إعلانات: متوقفة' : 'إعلانات: مفعّلة') + '</button>' : '<span class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-neutral-100 text-neutral-500">Pro بدون إعلانات</span>') + '<button onclick="togglePlan(\\'' + s.id + '\\', \\'' + (s.plan === 'pro' ? 'free' : 'pro') + '\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-neutral-100">' + (s.plan === 'pro' ? 'تحويل لمجاني' : 'ترقية Pro') + '</button><button onclick="toggleActive(\\'' + s.id + '\\', ' + (s.is_active ? 0 : 1) + ')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-neutral-100">' + (s.is_active ? 'إيقاف' : 'تفعيل') + '</button><button onclick="deleteSite(\\'' + s.id + '\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700">حذف</button></div>' +
+          '<div class="flex flex-wrap gap-2"><button onclick="toggleSiteAds(\\'' + s.id + '\\', ' + (s.ads_enabled === 0 ? 1 : 0) + ')" class="text-xs font-bold px-3 py-1.5 rounded-lg ' + (s.ads_enabled === 0 ? 'bg-neutral-100 text-neutral-600' : 'bg-emerald-100 text-emerald-800') + '">' + (s.ads_enabled === 0 ? 'إعلانات: متوقفة' : 'إعلانات: مفعّلة') + '</button><button onclick="toggleActive(\\'' + s.id + '\\', ' + (s.is_active ? 0 : 1) + ')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-neutral-100">' + (s.is_active ? 'إيقاف' : 'تفعيل') + '</button><button onclick="deleteSite(\\'' + s.id + '\\')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700">حذف</button></div>' +
         '</div>'
       ).join('') || '<div class="text-sm text-neutral-400">لا توجد نتائج.</div>';
     }

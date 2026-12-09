@@ -72,7 +72,7 @@ async function findSiteByHost(db: D1Database, hostHeader: string | undefined, ro
   const resolved = resolveHost(hostHeader, rootDomain);
   if (resolved.isPlatform) return null;
   if (resolved.subdomain) return db.prepare('SELECT * FROM sites WHERE subdomain = ? AND is_active = 1').bind(resolved.subdomain).first<SiteRecord>();
-  if (resolved.customDomain) return db.prepare("SELECT * FROM sites WHERE custom_domain = ? AND plan = 'pro' AND is_active = 1").bind(resolved.customDomain).first<SiteRecord>();
+  if (resolved.customDomain) return db.prepare('SELECT * FROM sites WHERE custom_domain = ? AND is_active = 1').bind(resolved.customDomain).first<SiteRecord>();
   return null;
 }
 
@@ -149,7 +149,7 @@ app.get('/logo.png', () => new Response(getLogoBytes(), { headers: { 'Content-Ty
 app.get('/favicon.png', () => new Response(getLogoBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 app.get('/og-image.png', () => new Response(getOgImageBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 
-app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v16', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
+app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v17', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
 
 // Serve R2 Media files with long-lived edge cache
 app.get('/media/*', async (c) => {
@@ -302,11 +302,7 @@ app.post('/api/ai/generate-site', async (c) => {
     const site = await c.env.DB.prepare('SELECT * FROM sites WHERE id = ? AND owner_id = ?').bind(siteId || '', user.sub).first<SiteRecord>();
     if (!site) return c.json({ error: 'الموقع غير موجود' }, 404);
 
-    const settings = await getPlatformSettings(c.env.DB);
-    const maxAi = Number(settings.free_max_ai || 3);
-    if (site.plan !== 'pro' && (site.ai_uses || 0) >= maxAi) {
-      return c.json({ error: `وصلت للحد المجاني (${maxAi} مرات AI). رقِّ إلى باقة Pro.` }, 403);
-    }
+    // 100% Free platform: AI generation unlocked for all users
 
     const descPart = userPrompt?.trim() ? `بناءً على طلب المستخدم: "${userPrompt.trim()}"` : `بعنوان "${site.title}" في مجال "${site.category}"`;
     const prompt = `أنت خبير تصميم وتسويق لموقع في موريتانيا. أنشئ محتوى لموقع ${descPart}. اختر أنسب قالب من [store, creator, restaurant, portfolio, clinic, agency]. أعد JSON فقط بدون markdown:
@@ -322,16 +318,11 @@ app.post('/api/ai/generate-site', async (c) => {
       .run();
 
     if (Array.isArray(parsed.items)) {
-      const cntRow = await c.env.DB.prepare('SELECT COUNT(*) as c FROM site_items WHERE site_id = ?').bind(site.id).first<{ c: number }>();
-      let currentCount = cntRow?.c || 0;
-      const maxItems = Number(settings.free_max_items || 6);
       for (const it of parsed.items.slice(0, 4)) {
-        if (site.plan !== 'pro' && currentCount >= maxItems) break;
         if (it?.name) {
           await c.env.DB.prepare('INSERT INTO site_items (id, site_id, name, price, badge, description) VALUES (?, ?, ?, ?, ?, ?)')
             .bind(crypto.randomUUID(), site.id, String(it.name), String(it.price || ''), String(it.badge || ''), String(it.description || ''))
             .run();
-          currentCount++;
         }
       }
     }
@@ -350,11 +341,7 @@ app.post('/api/ai/translate-site', async (c) => {
     const site = await c.env.DB.prepare('SELECT * FROM sites WHERE id = ? AND owner_id = ?').bind(siteId || '', user.sub).first<SiteRecord>();
     if (!site) return c.json({ error: 'الموقع غير موجود' }, 404);
 
-    const settings = await getPlatformSettings(c.env.DB);
-    const maxAi = Number(settings.free_max_ai || 3);
-    if (site.plan !== 'pro' && (site.ai_uses || 0) >= maxAi) {
-      return c.json({ error: `وصلت للحد المجاني (${maxAi} مرات AI).` }, 403);
-    }
+    // 100% Free platform: AI translation unlocked for all users
 
     const langName = targetLang === 'fr' ? 'الفرنسية' : 'العربية';
     const prompt = `ترجم هذه النصوص إلى ${langName} بدقة وأعد JSON فقط:
@@ -458,7 +445,7 @@ app.put('/api/sites/:id', async (c) => {
   if (!existing) return c.json({ error: 'Not found' }, 404);
 
   const body = await c.req.json<Partial<SiteRecord>>();
-  const isPro = existing.plan === 'pro';
+  const isPro = true;
   const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
   let cleanDomain = existing.custom_domain || '';
   if (body.custom_domain !== undefined) {
@@ -509,12 +496,7 @@ app.post('/api/sites/:id/items', async (c) => {
   const user = c.get('user'), siteId = c.req.param('id');
   const site = await c.env.DB.prepare('SELECT plan FROM sites WHERE id = ? AND owner_id = ?').bind(siteId, user.sub).first<{ plan: string }>();
   if (!site) return c.json({ error: 'Not found' }, 404);
-  if (site.plan !== 'pro') {
-    const settings = await getPlatformSettings(c.env.DB);
-    const maxItems = Number(settings.free_max_items || 6);
-    const cnt = await c.env.DB.prepare('SELECT COUNT(*) as c FROM site_items WHERE site_id = ?').bind(siteId).first<{ c: number }>();
-    if ((cnt?.c || 0) >= maxItems) return c.json({ error: `الحد المجاني هو ${maxItems} عناصر فقط.` }, 403);
-  }
+  // 100% Free platform: unlimited items
   const body = await c.req.json<{ name?: string; price?: string; badge?: string; image_url?: string; description?: string }>();
   if (!body.name) return c.json({ error: 'Missing item name' }, 400);
   const itemId = crypto.randomUUID();
@@ -653,7 +635,7 @@ app.put('/api/admin/settings', async (c) => {
       .bind(k, String(v ?? '')).run();
   }
   if ('ads_global_enabled' in body || 'ads_slot_html' in body) {
-    const { results } = await c.env.DB.prepare("SELECT id FROM sites WHERE plan != 'pro' AND is_active = 1 LIMIT 100").all<{ id: string }>();
+    const { results } = await c.env.DB.prepare("SELECT id FROM sites WHERE is_active = 1 LIMIT 200").all<{ id: string }>();
     for (const r of results) await invalidateSiteCache(c.env, r.id);
   }
   return c.json({ ok: true });
@@ -717,7 +699,7 @@ app.get('/sitemap.xml', async (c) => {
     `<url><loc>https://${rootDomain}/privacy</loc><priority>0.5</priority></url>`,
     `<url><loc>https://${rootDomain}/terms</loc><priority>0.5</priority></url>`,
     ...posts.map((p) => `<url><loc>https://${rootDomain}/blog/${p.slug}</loc><lastmod>${(p.created_at || '').slice(0, 10)}</lastmod><priority>0.8</priority></url>`),
-    ...sites.map((st) => `<url><loc>https://${st.plan === 'pro' && st.custom_domain ? st.custom_domain : st.subdomain + '.' + rootDomain}/</loc><priority>0.7</priority></url>`),
+    ...sites.map((st) => `<url><loc>https://${st.custom_domain ? st.custom_domain : st.subdomain + '.' + rootDomain}/</loc><priority>0.7</priority></url>`),
   ];
   return c.text(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>`, 200, { 'Content-Type': 'application/xml; charset=utf-8' });
 });
@@ -734,7 +716,7 @@ app.get('/llms.txt', async (c) => {
     `- Instant subdomain website builder (https://name.${rootDomain})`,
     '- Storefront cart with Mauritanian payment methods (Bankily, Sedad, Masrvi, Cash on Delivery)',
     '- Built-in Arabic/French AI content generation and translation',
-    '- Free tier (2 sites, 6 items/site) and Pro tier (unlimited, custom domains, CSV export)',
+    '- 100% Free ad-supported platform with unlimited items, AI generation, custom domains, and CSV export',
     '',
     '## Pricing & Plans',
     `- Full pricing & comparison: https://${rootDomain}/pricing`,
@@ -942,7 +924,7 @@ app.get('*', async (c) => {
   c.executionCtx.waitUntil(c.env.DB.prepare('UPDATE sites SET views_count = views_count + 1 WHERE id = ?').bind(site.id).run());
   const { results: items } = await c.env.DB.prepare('SELECT id, name, price, badge, description, image_url FROM site_items WHERE site_id = ? ORDER BY sort_order ASC, created_at DESC').bind(site.id).all<SiteItemRecord>();
   const st = await getPlatformSettings(c.env.DB);
-  const adsHtml = (st.ads_global_enabled === '1' && site.plan !== 'pro' && site.ads_enabled !== 0 && (st.ads_slot_html || '').trim()) ? st.ads_slot_html : '';
+  const adsHtml = (st.ads_global_enabled === '1' && site.ads_enabled !== 0 && (st.ads_slot_html || '').trim()) ? st.ads_slot_html : '';
   const html = renderTenantSiteHtml(site, items, rootDomain, adsHtml);
 
   if (c.env.CACHE) {
