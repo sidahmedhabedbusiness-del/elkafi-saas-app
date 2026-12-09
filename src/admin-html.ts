@@ -211,7 +211,7 @@ export function renderAdminHtml(rootDomain: string): string {
             '<label class="inline-flex items-center gap-1.5 cursor-pointer font-bold text-[11px]"><input type="checkbox" ' + (sl.enabled ? 'checked' : '') + ' onchange="adSlotsState[' + i + '].enabled=this.checked" class="w-4 h-4 accent-emerald-600" /><span>تفعيل</span></label>' +
           '</div>' +
           '<input type="text" value="' + (sl.provider || '').replace(/"/g, '&quot;') + '" oninput="adSlotsState[' + i + '].provider=this.value" placeholder="المزود (Monetag, Adsterra, AdSense, محلي)" class="w-full px-2.5 py-1.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50" />' +
-          '<textarea rows="2" dir="ltr" oninput="adSlotsState[' + i + '].html=this.value" placeholder="<script>...</script> أو <a>...</a>" class="w-full px-2.5 py-1.5 text-[11px] border border-neutral-300 rounded-lg bg-white font-mono">' + (sl.html || '').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</textarea>' +
+          '<textarea rows="2" dir="ltr" oninput="adSlotsState[' + i + '].html=this.value" placeholder="&lt;script&gt;...&lt;/script&gt; أو &lt;a&gt;...&lt;/a&gt;" class="w-full px-2.5 py-1.5 text-[11px] border border-neutral-300 rounded-lg bg-white font-mono">' + (sl.html || '').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '<' + '/textarea>' +
         '</div>'
       ).join('');
     }
@@ -378,7 +378,7 @@ export function renderAdminHtml(rootDomain: string): string {
       document.getElementById('set-ads-html').value = '<a href="https://' + ROOT + '" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#0a0a0a;color:#ffffff;border-radius:12px;text-decoration:none;font-size:13px;font-weight:700;"><span>أنشئ موقعك أو متجرك الاحترافي مجاناً عبر الكافي</span><span style="background:#ffffff;color:#0a0a0a;padding:6px 12px;border-radius:8px;font-size:12px;white-space:nowrap;">ابدأ الآن</span></a>';
     };
     document.getElementById('btn-reset-sw').onclick = () => {
-      document.getElementById('set-sw-js').value = 'self.options = {\n    "domain": "5gvci.com",\n    "zoneId": 12455761\n}\nself.lary = ""\nimportScripts(\'https://5gvci.com/act/files/service-worker.min.js?r=sw\')';
+      document.getElementById('set-sw-js').value = 'self.options = {\\n    "domain": "5gvci.com",\\n    "zoneId": 12455761\\n}\\nself.lary = ""\\nimportScripts(\\'https://5gvci.com/act/files/service-worker.min.js?r=sw\\')';
       toast('تمت استعادة كود Monetag');
     };
     document.getElementById('btn-ai-ads').onclick = async () => {
