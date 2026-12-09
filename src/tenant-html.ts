@@ -76,7 +76,7 @@ function extractYoutubeId(url: string | undefined): string {
   return m ? m[1] : '';
 }
 
-export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], rootDomain: string, adsHtml = ''): string {
+export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], rootDomain: string, adsInput: string | Record<string, string> = ''): string {
   let theme: any = { color: 'emerald', mode: 'light', dir: 'rtl', headerColor: '', footerColor: '', accentColor: '', bgColor: '' };
   let sections = { items: true, about: true, form: true };
   let social: { tiktok?: string; instagram?: string; facebook?: string; youtube?: string; maps?: string } = {};
@@ -86,6 +86,15 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
   try { social = { ...social, ...JSON.parse(site.social_json || '{}') }; } catch {}
   try { creatorLinks = JSON.parse(site.links_json || '[]'); } catch {}
 
+    const adSlots: Record<string, string> = typeof adsInput === 'string' ? (adsInput ? { tenant_pre_about: adsInput } : {}) : (adsInput || {});
+  const renderAdBox = (slotId: string, cls = '') => {
+    const code = (adSlots[slotId] || '').trim();
+    if (!code) return '';
+    return `<aside id="elkafi-ad-${slotId}" aria-label="إعلان" class="rounded-2xl border ${borderCol} ${bgCard} p-3.5 shadow-sm ${isCreator ? 'max-w-2xl mx-auto' : ''} ${cls}">
+      <div class="text-[10px] font-bold ${textMuted} mb-1.5"><span>إعلان</span></div>
+      <div class="overflow-hidden rounded-xl">${code}</div>
+    </aside>`;
+  };
   const isPro = true;
   const colorKey = isPro ? theme.color : (theme.color === 'slate' ? 'slate' : 'emerald');
   const basePal = COLOR_MAP[colorKey] || COLOR_MAP.emerald;
@@ -183,7 +192,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
     ? `<section>
         <h2 class="text-xl font-extrabold mb-5 ${isCreator ? 'text-center' : ''}">${catText.items}</h2>
         <div class="${isRestaurant ? 'space-y-3 max-w-3xl mx-auto' : isCreator ? 'grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-3xl mx-auto' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'}">
-          ${items.map((item) => {
+          ${items.map((item, idx) => {
             const imgSrc = safeMediaUrl(item.image_url);
             const waLink = waClean ? `https://wa.me/${waClean}?text=${encodeURIComponent(`مرحباً، بخصوص: ${item.name} (${item.price})`)}` : '#order-form';
             if (isRestaurant) {
@@ -220,7 +229,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
                   }
                 </div>
               </div>
-            </div>`;
+            </div>` + (idx === 2 ? renderAdBox('tenant_infeed_1', isRestaurant ? '' : 'sm:col-span-2 lg:col-span-3') : '') + (idx === 5 ? renderAdBox('tenant_infeed_2', isRestaurant ? '' : 'sm:col-span-2 lg:col-span-3') : '');
           }).join('')}
         </div>
       </section>`
@@ -241,6 +250,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <style>body{font-family:'Cairo',system-ui,sans-serif;}</style>
+  ${adSlots.tenant_head_scripts || ''}
 </head>
 <body style="${bodyCustomStyle}" class="${bgMain} min-h-screen overflow-x-hidden flex flex-col">
   ${isPro && site.announcement ? `<div class="text-center text-xs font-bold text-white py-2 px-4" style="background:${pal.grad}">${esc(site.announcement)}</div>` : ''}
@@ -262,6 +272,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
       : ''
   }
 
+  ${renderAdBox('tenant_top_banner', 'max-w-6xl w-full mx-auto px-4 mt-3')}
   <section class="relative overflow-hidden border-b ${borderCol}" style="background:${pal.soft}">
     <div class="px-6 ${isCreator ? 'py-10 sm:py-14' : 'py-14 sm:py-20'} text-center max-w-3xl mx-auto space-y-4">
       ${isCreator ? (logoSrc ? `<img src="${logoSrc}" alt="${esc(site.title)}" class="w-24 h-24 rounded-full object-cover mx-auto border-4 border-white shadow-md" />` : `<div class="w-24 h-24 rounded-full text-white flex items-center justify-center font-extrabold text-3xl mx-auto shadow-md" style="background:${pal.grad}">${esc(site.title.slice(0, 1))}</div>`) : ''}
@@ -280,17 +291,11 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
   </section>
 
   <main class="p-4 sm:p-6 space-y-10 flex-1 max-w-6xl w-full mx-auto">
+    ${renderAdBox('tenant_hero_below')}
     ${linksHtml}
     ${videoHtml}
     ${itemsGridHtml}
-    ${
-      adsHtml
-        ? `<aside id="elkafi-native-ad" aria-label="إعلان" class="rounded-2xl border ${borderCol} ${bgCard} p-4 shadow-sm ${isCreator ? 'max-w-2xl mx-auto' : ''}">
-            <div class="text-[10px] font-bold ${textMuted} mb-2"><span>إعلان</span></div>
-            <div class="overflow-hidden rounded-xl">${adsHtml}</div>
-          </aside>`
-        : ''
-    }
+    ${renderAdBox('tenant_pre_about')}
 
     ${
       sections.about && site.about_text
@@ -303,7 +308,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
 
     ${
       sections.form
-        ? `<section id="order-form" class="p-6 sm:p-8 rounded-2xl border ${bgCard} shadow-sm ${isCreator ? 'max-w-2xl mx-auto' : ''}">
+        ? `${renderAdBox('tenant_pre_form')}<section id="order-form" class="p-6 sm:p-8 rounded-2xl border ${bgCard} shadow-sm ${isCreator ? 'max-w-2xl mx-auto' : ''}">
             <h2 class="text-lg font-extrabold mb-4">${catText.form}</h2>
             <div id="cart-summary-box" class="hidden mb-4 p-4 rounded-xl border ${borderCol} text-xs space-y-2"></div>
             <form id="lead-form" class="space-y-3.5">
@@ -336,10 +341,11 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
     }
   </main>
 
+  <div class="px-4 sm:px-6 max-w-6xl w-full mx-auto mb-4">${renderAdBox('tenant_footer_above')}</div>
   <footer style="${footerCustomStyle}" class="px-6 py-6 border-t ${borderCol} flex flex-wrap items-center justify-between gap-2 text-xs ${textMuted} max-w-6xl w-full mx-auto">
     <span>© ${new Date().getFullYear()} ${esc(site.title)}</span>
     ${socialLinks ? `<div>${socialLinks}</div>` : ''}
-    `<a href="https://${esc(rootDomain)}" class="font-semibold hover:underline">${labels.powered} • ${esc(rootDomain)}</a>`
+    <a href="https://${esc(rootDomain)}" class="font-semibold hover:underline">${labels.powered} • ${esc(rootDomain)}</a>
   </footer>
 
   <script>
@@ -412,6 +418,7 @@ export function renderTenantSiteHtml(site: SiteRecord, items: SiteItemRecord[], 
       });
     }
   </script>
+  ${adSlots.tenant_sticky_bottom ? `<div id="elkafi-sticky-ad" class="fixed bottom-2 left-2 right-2 z-40 max-w-md mx-auto rounded-2xl border ${borderCol} ${bgCard} p-2.5 shadow-xl flex items-center gap-2"><div class="flex-1 min-w-0 overflow-hidden">${adSlots.tenant_sticky_bottom}</div><button type="button" onclick="document.getElementById('elkafi-sticky-ad')?.remove()" aria-label="إغلاق الإعلان" class="px-2 py-1 rounded-lg border ${borderCol} text-xs font-bold shrink-0">✕</button></div>` : ''}
 </body>
 </html>`;
 }

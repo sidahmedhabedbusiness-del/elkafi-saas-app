@@ -8,7 +8,8 @@ function esc(val: unknown): string {
 
 export function renderPricingHtml(
   rootDomain: string,
-  settings: Record<string, string>
+  settings: Record<string, string>,
+  platformAdHtml = ''
 ): string {
   const payPhone = settings.payment_phone || '+22237239866';
   const waClean = payPhone.replace(/[^0-9]/g, '');
@@ -156,6 +157,7 @@ export function renderPricingHtml(
         </div>
       </div>
     </section>
+    ${platformAdHtml ? `<aside aria-label="إعلان" class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm my-4"><div class="text-[10px] font-bold text-slate-400 mb-1.5">إعلان</div><div class="overflow-hidden rounded-xl">${platformAdHtml}</div></aside>` : ''}
   </main>
 
   ${renderPlatformFooter(settings.platform_socials, rootDomain)}

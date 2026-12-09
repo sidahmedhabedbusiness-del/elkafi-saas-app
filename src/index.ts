@@ -85,6 +85,32 @@ async function invalidateSiteCache(env: Env, siteId: string) {
   if (site.custom_domain) await env.CACHE.delete(`site_html:${site.custom_domain}`);
 }
 
+const DEFAULT_SW_JS = `self.options = {
+    "domain": "5gvci.com",
+    "zoneId": 12455761
+}
+self.lary = ""
+importScripts('https://5gvci.com/act/files/service-worker.min.js?r=sw')`;
+
+function buildActiveAdSlots(st: Record<string, string>): Record<string, string> {
+  if (st.ads_global_enabled !== '1') return {};
+  const map: Record<string, string> = {};
+  try {
+    const arr = JSON.parse(st.ads_slots_json || '[]');
+    if (Array.isArray(arr)) {
+      for (const s of arr) {
+        if (s && s.id && s.enabled !== false && String(s.html || '').trim()) {
+          map[String(s.id)] = String(s.html);
+        }
+      }
+    }
+  } catch {}
+  if (!map.tenant_pre_about && (st.ads_slot_html || '').trim()) {
+    map.tenant_pre_about = st.ads_slot_html;
+  }
+  return map;
+}
+
 async function getPlatformSettings(db: D1Database): Promise<Record<string, string>> {
   const defaults: Record<string, string> = {
     global_banner: '',
@@ -94,6 +120,8 @@ async function getPlatformSettings(db: D1Database): Promise<Record<string, strin
     free_max_items: '6',
     free_max_ai: '3',
     platform_socials: JSON.stringify(DEFAULT_PLATFORM_SOCIALS),
+    sw_js_code: DEFAULT_SW_JS,
+    ads_slots_json: '[]',
   };
   try {
     const { results } = await db.prepare('SELECT key, value FROM platform_settings').all<{ key: string; value: string }>();
@@ -149,7 +177,20 @@ app.get('/logo.png', () => new Response(getLogoBytes(), { headers: { 'Content-Ty
 app.get('/favicon.png', () => new Response(getLogoBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 app.get('/og-image.png', () => new Response(getOgImageBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 
-app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v17', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
+app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v18', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
+
+app.get('/sw.js', async (c) => {
+  const st = await getPlatformSettings(c.env.DB);
+  const swCode = (st.sw_js_code || '').trim() || DEFAULT_SW_JS;
+  return new Response(swCode, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/javascript; charset=utf-8',
+      'Service-Worker-Allowed': '/',
+      'Cache-Control': 'public, max-age=300',
+    },
+  });
+});
 
 // Serve R2 Media files with long-lived edge cache
 app.get('/media/*', async (c) => {
@@ -634,13 +675,42 @@ app.put('/api/admin/settings', async (c) => {
     await c.env.DB.prepare('INSERT INTO platform_settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value')
       .bind(k, String(v ?? '')).run();
   }
-  if ('ads_global_enabled' in body || 'ads_slot_html' in body) {
+  if ('ads_global_enabled' in body || 'ads_slot_html' in body || 'ads_slots_json' in body) {
     const { results } = await c.env.DB.prepare("SELECT id FROM sites WHERE is_active = 1 LIMIT 200").all<{ id: string }>();
     for (const r of results) await invalidateSiteCache(c.env, r.id);
   }
   return c.json({ ok: true });
 });
 
+
+app.post('/api/admin/ads/ai-suggest', async (c) => {
+  try {
+    const { results } = await c.env.DB.prepare('SELECT category, COUNT(*) as cnt FROM sites WHERE is_active = 1 GROUP BY category').all<{ category: string; cnt: number }>();
+    const summary = results.map((r) => `${r.category}: ${r.cnt}`).join('، ') || 'متاجر ومواقع متنوعة';
+    if (c.env.AI) {
+      const prompt = `أنت خبير تحقيق دخل من الإعلانات في موريتانيا. توزيع المواقع النشطة على منصة الكافي هو: (${summary}).
+اقترح باختصار شديد (4 نقاط عملية) أفضل مواضع الإعلانات غير المزعجة من القائمة التالية مع تحديد المزود الأنسب لكل موضع (Monetag / Adsterra / Google AdSense / رعاية محلية):
+- tenant_top_banner (أعلى الصفحة)
+- tenant_infeed_1 (بين المنتجات)
+- tenant_pre_form (قبل نموذج الطلب)
+- tenant_sticky_bottom (شريط سفلي قابل للإغلاق)
+- tenant_head_scripts (سكربتات Head / In-Page Push)
+- platform_pages_slot (المدونة وصفحة المميزات)`;
+      const aiRes = await c.env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', { messages: [{ role: 'user', content: prompt }], max_tokens: 550 });
+      const text = extractAiText(aiRes).trim();
+      if (text) return c.json({ suggestion: text });
+    }
+    return c.json({
+      suggestion: `بناءً على المواقع النشطة (${summary})، التوزيع الأنسب غير المزعج هو:
+1. tenant_infeed_1: ضع إعلان Adsterra Native Banner بعد المنتج رقم 3.
+2. tenant_pre_form: ضع إعلان رعاية محلية (أو AdSense) قبل نموذج الطلب.
+3. tenant_sticky_bottom: فعّل بانر 320x50 قابل للإغلاق من Monetag أو Adsterra.
+4. tenant_head_scripts: فعّل Monetag In-Page Push مع ملف /sw.js.`
+    });
+  } catch (err: any) {
+    return c.json({ error: err?.message || 'تعذر توليد الاقتراح' }, 500);
+  }
+});
 
 // Admin Blog CRUD + AI Article Generator
 app.post('/api/admin/blog', async (c) => {
@@ -866,7 +936,8 @@ app.get('/terms', async (c) => {
 app.get('/pricing', async (c) => {
   const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
   const settings = await getPlatformSettings(c.env.DB);
-  return c.html(renderPricingHtml(rootDomain, settings));
+  const activeSlots = buildActiveAdSlots(settings);
+  return c.html(renderPricingHtml(rootDomain, settings, activeSlots.platform_pages_slot || ''));
 });
 
 app.get('/blog', async (c) => {
@@ -875,7 +946,8 @@ app.get('/blog', async (c) => {
     c.env.DB.prepare('SELECT * FROM blog_posts WHERE is_published = 1 ORDER BY created_at DESC LIMIT 50').all<BlogPost>(),
     getPlatformSettings(c.env.DB),
   ]);
-  return c.html(renderBlogListHtml(results, rootDomain, settings.google_site_verification || '', settings.platform_socials || ''));
+  const activeSlots = buildActiveAdSlots(settings);
+  return c.html(renderBlogListHtml(results, rootDomain, settings.google_site_verification || '', settings.platform_socials || '', activeSlots.platform_pages_slot || ''));
 });
 
 app.get('/blog/:slug', async (c) => {
@@ -885,7 +957,8 @@ app.get('/blog/:slug', async (c) => {
     getPlatformSettings(c.env.DB),
   ]);
   if (!post) return c.redirect('/blog');
-  return c.html(renderBlogPostHtml(post, rootDomain, settings.google_site_verification || '', settings.platform_socials || ''));
+  const activeSlots = buildActiveAdSlots(settings);
+  return c.html(renderBlogPostHtml(post, rootDomain, settings.google_site_verification || '', settings.platform_socials || '', activeSlots.platform_pages_slot || ''));
 });
 
 app.get('/admin', (c) => {
@@ -924,8 +997,8 @@ app.get('*', async (c) => {
   c.executionCtx.waitUntil(c.env.DB.prepare('UPDATE sites SET views_count = views_count + 1 WHERE id = ?').bind(site.id).run());
   const { results: items } = await c.env.DB.prepare('SELECT id, name, price, badge, description, image_url FROM site_items WHERE site_id = ? ORDER BY sort_order ASC, created_at DESC').bind(site.id).all<SiteItemRecord>();
   const st = await getPlatformSettings(c.env.DB);
-  const adsHtml = (st.ads_global_enabled === '1' && site.ads_enabled !== 0 && (st.ads_slot_html || '').trim()) ? st.ads_slot_html : '';
-  const html = renderTenantSiteHtml(site, items, rootDomain, adsHtml);
+  const adSlots = site.ads_enabled !== 0 ? buildActiveAdSlots(st) : {};
+  const html = renderTenantSiteHtml(site, items, rootDomain, adSlots);
 
   if (c.env.CACHE) {
     c.executionCtx.waitUntil(c.env.CACHE.put(cacheKey, html, { expirationTtl: 3600 }));

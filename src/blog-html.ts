@@ -17,7 +17,7 @@ function esc(val: unknown): string {
   );
 }
 
-export function renderBlogListHtml(posts: BlogPost[], rootDomain: string, googleVerify: string, socialsRaw = ""): string {
+export function renderBlogListHtml(posts: BlogPost[], rootDomain: string, googleVerify: string, socialsRaw = "", platformAdHtml = ""): string {
   return `<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -72,6 +72,7 @@ export function renderBlogListHtml(posts: BlogPost[], rootDomain: string, google
         )
         .join('')}
     </div>
+    ${platformAdHtml ? `<aside aria-label="إعلان" class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm my-4"><div class="text-[10px] font-bold text-slate-400 mb-1.5">إعلان</div><div class="overflow-hidden rounded-xl">${platformAdHtml}</div></aside>` : ''}
   </main>
 
   ${renderPlatformFooter(socialsRaw, rootDomain)}
@@ -79,7 +80,7 @@ export function renderBlogListHtml(posts: BlogPost[], rootDomain: string, google
 </html>`;
 }
 
-export function renderBlogPostHtml(post: BlogPost, rootDomain: string, googleVerify: string, socialsRaw = ""): string {
+export function renderBlogPostHtml(post: BlogPost, rootDomain: string, googleVerify: string, socialsRaw = "", platformAdHtml = ""): string {
   const url = `https://${rootDomain}/blog/${post.slug}`;
   const jsonLd = JSON.stringify({
     '@context': 'https://schema.org',
@@ -144,6 +145,7 @@ export function renderBlogPostHtml(post: BlogPost, rootDomain: string, googleVer
         <a href="/" class="bg-neutral-950 text-white text-xs font-bold px-5 py-2.5 rounded-xl">ابدأ مجاناً على ${esc(rootDomain)}</a>
       </div>
     </article>
+    ${platformAdHtml ? `<aside aria-label="إعلان" class="rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm my-4"><div class="text-[10px] font-bold text-slate-400 mb-1.5">إعلان</div><div class="overflow-hidden rounded-xl">${platformAdHtml}</div></aside>` : ''}
   </main>
   ${renderPlatformFooter(socialsRaw, rootDomain)}
 </body>

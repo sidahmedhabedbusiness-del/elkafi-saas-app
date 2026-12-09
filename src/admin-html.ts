@@ -146,10 +146,33 @@ export function renderAdminHtml(rootDomain: string): string {
         </div>
         <div class="space-y-1.5">
           <div class="flex items-center justify-between">
-            <label class="block text-xs font-semibold text-neutral-600">كود أو محتوى الإعلان (HTML / نص)</label>
+            <label class="block text-xs font-semibold text-neutral-600">كود الإعلان الافتراضي (بين المنتجات والنبذة)</label>
             <button type="button" id="btn-ads-template" class="text-[11px] font-bold text-emerald-700 hover:underline">إدراج قالب إعلان جاهز</button>
           </div>
-          <textarea id="set-ads-html" rows="3" dir="ltr" placeholder="<a href='https://elkafi.app'>...</a>" class="w-full px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white font-mono"></textarea>
+          <textarea id="set-ads-html" rows="2" dir="ltr" placeholder="<a href='https://elkafi.app'>...</a>" class="w-full px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white font-mono"></textarea>
+        </div>
+
+        <div class="p-3.5 rounded-2xl border border-neutral-200 bg-neutral-50 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-xs">ملف Service Worker (/sw.js — Monetag وغيره)</h4>
+              <p class="text-[11px] text-neutral-500">يُقدّم تلقائياً على الرابط <span dir="ltr">/sw.js</span> دون الحاجة لتعديل GitHub.</p>
+            </div>
+            <button type="button" id="btn-reset-sw" class="text-[11px] font-bold text-emerald-700 hover:underline">استعادة كود Monetag</button>
+          </div>
+          <textarea id="set-sw-js" rows="4" dir="ltr" class="w-full px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white font-mono"></textarea>
+        </div>
+
+        <div class="space-y-3 pt-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-xs sm:text-sm">مواضع الإعلانات المتعددة (10 مواضع لمزودين مختلفين)</h4>
+              <p class="text-[11px] text-neutral-500">وزّع أكواد Monetag وAdsterra وAdSense والإعلانات المحلية في أماكن غير مزعجة.</p>
+            </div>
+            <button type="button" id="btn-ai-ads" class="px-3.5 py-2 rounded-xl bg-neutral-950 text-white text-xs font-bold">اقتراح ذكي بالـ AI</button>
+          </div>
+          <div id="ai-ads-box" class="hidden p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 whitespace-pre-line leading-relaxed"></div>
+          <div id="admin-ad-slots" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
         </div>
       </div>
       <div class="pt-4 border-t border-neutral-200 space-y-3">
@@ -165,6 +188,33 @@ export function renderAdminHtml(rootDomain: string): string {
   <script>
     const ROOT = '${rootDomain}';
     let token = '', allSites = [], platformSocials = [], activeChatUserId = '';
+    const DEFAULT_AD_SLOTS = [
+      { id: 'tenant_head_scripts', title: '1. سكربتات Head (In-Page Push / Auto Ads)', hint: 'Monetag / AdSense', provider: 'Monetag', enabled: false, html: '' },
+      { id: 'tenant_top_banner', title: '2. بانر أعلى الصفحة (تحت الهيدر)', hint: '320x50 / 728x90', provider: 'Adsterra', enabled: false, html: '' },
+      { id: 'tenant_hero_below', title: '3. أسفل القسم الترحيبي (Hero)', hint: 'Native / Banner', provider: 'AdSense', enabled: false, html: '' },
+      { id: 'tenant_infeed_1', title: '4. داخل المنتجات (بعد المنتج 3)', hint: 'In-Feed Native', provider: 'Adsterra', enabled: false, html: '' },
+      { id: 'tenant_infeed_2', title: '5. داخل المنتجات (بعد المنتج 6)', hint: 'In-Feed Native', provider: 'Monetag', enabled: false, html: '' },
+      { id: 'tenant_pre_about', title: '6. بين المنتجات وقسم نبذة عنّا', hint: 'Native Banner', provider: 'Adsterra', enabled: true, html: '' },
+      { id: 'tenant_pre_form', title: '7. قبل نموذج الطلب والحجز مباشرة', hint: 'إعلان محلي / AdSense', provider: 'إعلان محلي', enabled: false, html: '' },
+      { id: 'tenant_footer_above', title: '8. فوق تذييل الموقع (Footer)', hint: 'Banner / Native', provider: 'HilltopAds', enabled: false, html: '' },
+      { id: 'tenant_sticky_bottom', title: '9. شريط سفلي ثابت قابل للإغلاق (للهاتف)', hint: '320x50 Sticky', provider: 'Monetag', enabled: false, html: '' },
+      { id: 'platform_pages_slot', title: '10. صفحات المنصة (المدونة والمميزات)', hint: 'AdSense / Direct', provider: 'AdSense', enabled: false, html: '' }
+    ];
+    let adSlotsState = JSON.parse(JSON.stringify(DEFAULT_AD_SLOTS));
+    function renderAdSlots() {
+      const wrap = document.getElementById('admin-ad-slots');
+      if (!wrap) return;
+      wrap.innerHTML = adSlotsState.map((sl, i) =>
+        '<div class="p-3.5 rounded-2xl border border-neutral-200 bg-white space-y-2 text-xs">' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<div><div class="font-bold text-neutral-900">' + sl.title + '</div><div class="text-[11px] text-neutral-500">' + sl.hint + '</div></div>' +
+            '<label class="inline-flex items-center gap-1.5 cursor-pointer font-bold text-[11px]"><input type="checkbox" ' + (sl.enabled ? 'checked' : '') + ' onchange="adSlotsState[' + i + '].enabled=this.checked" class="w-4 h-4 accent-emerald-600" /><span>تفعيل</span></label>' +
+          '</div>' +
+          '<input type="text" value="' + (sl.provider || '').replace(/"/g, '&quot;') + '" oninput="adSlotsState[' + i + '].provider=this.value" placeholder="المزود (Monetag, Adsterra, AdSense, محلي)" class="w-full px-2.5 py-1.5 text-xs border border-neutral-300 rounded-lg bg-neutral-50" />' +
+          '<textarea rows="2" dir="ltr" oninput="adSlotsState[' + i + '].html=this.value" placeholder="<script>...</script> أو <a>...</a>" class="w-full px-2.5 py-1.5 text-[11px] border border-neutral-300 rounded-lg bg-white font-mono">' + (sl.html || '').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</textarea>' +
+        '</div>'
+      ).join('');
+    }
     try { token = localStorage.getItem('elkafi_token') || ''; } catch {}
     function toast(msg, type = 'ok') {
       const el = document.getElementById('toast');
@@ -288,6 +338,13 @@ export function renderAdminHtml(rootDomain: string): string {
         document.getElementById('set-max-ai').value = s.free_max_ai || '3';
         document.getElementById('set-ads-enabled').checked = s.ads_global_enabled === '1';
         document.getElementById('set-ads-html').value = s.ads_slot_html || '';
+        document.getElementById('set-sw-js').value = s.sw_js_code || '';
+        try {
+          const savedSlots = JSON.parse(s.ads_slots_json || '[]');
+          const byId = Object.fromEntries((Array.isArray(savedSlots) ? savedSlots : []).map(x => [x.id, x]));
+          adSlotsState = DEFAULT_AD_SLOTS.map(def => ({ ...def, ...(byId[def.id] || {}) }));
+        } catch { adSlotsState = JSON.parse(JSON.stringify(DEFAULT_AD_SLOTS)); }
+        renderAdSlots();
         document.getElementById('set-aff-rate').value = s.affiliate_rate_pct || '10';
         document.getElementById('set-aff-min').value = s.affiliate_min_payout || '200';
         try { platformSocials = JSON.parse(s.platform_socials || '[]'); } catch { platformSocials = []; }
@@ -320,8 +377,22 @@ export function renderAdminHtml(rootDomain: string): string {
     document.getElementById('btn-ads-template').onclick = () => {
       document.getElementById('set-ads-html').value = '<a href="https://' + ROOT + '" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#0a0a0a;color:#ffffff;border-radius:12px;text-decoration:none;font-size:13px;font-weight:700;"><span>أنشئ موقعك أو متجرك الاحترافي مجاناً عبر الكافي</span><span style="background:#ffffff;color:#0a0a0a;padding:6px 12px;border-radius:8px;font-size:12px;white-space:nowrap;">ابدأ الآن</span></a>';
     };
+    document.getElementById('btn-reset-sw').onclick = () => {
+      document.getElementById('set-sw-js').value = 'self.options = {\n    "domain": "5gvci.com",\n    "zoneId": 12455761\n}\nself.lary = ""\nimportScripts(\'https://5gvci.com/act/files/service-worker.min.js?r=sw\')';
+      toast('تمت استعادة كود Monetag');
+    };
+    document.getElementById('btn-ai-ads').onclick = async () => {
+      const btn = document.getElementById('btn-ai-ads');
+      const box = document.getElementById('ai-ads-box');
+      btn.disabled = true;
+      try {
+        const res = await api('/api/admin/ads/ai-suggest', { method: 'POST' });
+        box.textContent = res.suggestion || '';
+        box.classList.remove('hidden');
+      } catch (e) { toast(e.message, 'err'); } finally { btn.disabled = false; }
+    };
     document.getElementById('btn-save-settings').onclick = async () => {
-      await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify({ global_banner: document.getElementById('set-banner').value.trim(), google_site_verification: document.getElementById('set-gsc').value.trim(), pro_price_mru: document.getElementById('set-price').value.trim(), payment_phone: document.getElementById('set-payphone').value.trim(), free_max_sites: document.getElementById('set-max-sites').value.trim(), free_max_items: document.getElementById('set-max-items').value.trim(), free_max_ai: document.getElementById('set-max-ai').value.trim(), ads_global_enabled: document.getElementById('set-ads-enabled').checked ? '1' : '0', ads_slot_html: document.getElementById('set-ads-html').value.trim(), affiliate_rate_pct: document.getElementById('set-aff-rate').value.trim(), affiliate_min_payout: document.getElementById('set-aff-min').value.trim(), platform_socials: JSON.stringify(platformSocials.filter(x => x.name && x.url)) }) });
+      await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify({ global_banner: document.getElementById('set-banner').value.trim(), google_site_verification: document.getElementById('set-gsc').value.trim(), pro_price_mru: document.getElementById('set-price').value.trim(), payment_phone: document.getElementById('set-payphone').value.trim(), free_max_sites: document.getElementById('set-max-sites').value.trim(), free_max_items: document.getElementById('set-max-items').value.trim(), free_max_ai: document.getElementById('set-max-ai').value.trim(), ads_global_enabled: document.getElementById('set-ads-enabled').checked ? '1' : '0', ads_slot_html: document.getElementById('set-ads-html').value.trim(), sw_js_code: document.getElementById('set-sw-js').value.trim(), ads_slots_json: JSON.stringify(adSlotsState), affiliate_rate_pct: document.getElementById('set-aff-rate').value.trim(), affiliate_min_payout: document.getElementById('set-aff-min').value.trim(), platform_socials: JSON.stringify(platformSocials.filter(x => x.name && x.url)) }) });
       toast('تم الحفظ');
     };
     loadAdmin();
