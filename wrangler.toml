@@ -11,7 +11,7 @@ ADMIN_TELEGRAM_ID = ""
 [[d1_databases]]
 binding = "DB"
 database_name = "elkafi-saas-db"
-database_id = "ada047d1-3a12-400e-aa8f-cc1a256926fd"
+database_id = "28f5731d-5b25-474d-813d-65cf629e8883"
 
 [ai]
 binding = "AI"
