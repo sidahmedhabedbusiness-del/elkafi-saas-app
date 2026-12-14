@@ -29,7 +29,7 @@ export function renderAdminHtml(rootDomain: string): string {
   </header>
 
   <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
-    <div id="admin-err" class="hidden bg-rose-50 border border-rose-200 text-rose-700 p-4 rounded-2xl text-sm font-semibold"></div>
+    <div id="admin-err" class="hidden bg-rose-50 border border-rose-200 text-rose-700 p-4 rounded-2xl text-sm font-semibold flex flex-wrap items-center justify-between gap-2"><span id="admin-err-txt"></span><a href="/login" class="px-3.5 py-1.5 rounded-xl bg-neutral-950 text-white text-xs font-bold">تسجيل الدخول</a></div>
     <div id="admin-stats" class="grid grid-cols-2 sm:grid-cols-6 gap-3"></div>
 
     <div class="flex gap-1.5 overflow-x-auto glass p-1.5 rounded-2xl border border-neutral-200 shadow-sm">
@@ -39,6 +39,7 @@ export function renderAdminHtml(rootDomain: string): string {
       <button data-atab="notifs" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-neutral-600">الإشعارات</button>
       <button data-atab="sites" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-neutral-600">المواقع</button>
       <button data-atab="users" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-neutral-600">المستخدمون</button>
+      <button data-atab="lessons" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-neutral-600">الدروس الإسلامية</button>
       <button data-atab="blog" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-neutral-600">المدونة وSEO</button>
       <button data-atab="settings" class="atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-neutral-600">الإعدادات</button>
     </div>
@@ -94,6 +95,24 @@ export function renderAdminHtml(rootDomain: string): string {
     <section id="apanel-users" class="apanel hidden glass border border-neutral-200 rounded-2xl p-5 shadow-sm space-y-4">
       <h2 class="font-bold text-base">المستخدمون المسجلون</h2>
       <div id="admin-users" class="space-y-3"></div>
+    </section>
+
+    <section id="apanel-lessons" class="apanel hidden glass border border-neutral-200 rounded-2xl p-5 shadow-sm space-y-4">
+      <h2 class="font-bold text-base">إدارة الدروس الإسلامية (للموقع وتطبيق الأندرويد)</h2>
+      <form id="lesson-form" class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl border border-neutral-200 bg-white">
+        <input id="ls-title" type="text" required placeholder="عنوان الدرس" class="px-3 py-2 text-xs border border-neutral-300 rounded-xl" />
+        <input id="ls-scholar" type="text" required placeholder="اسم الشيخ / المحاضر" class="px-3 py-2 text-xs border border-neutral-300 rounded-xl" />
+        <select id="ls-cat" class="px-3 py-2 text-xs border border-neutral-300 rounded-xl bg-white">
+          <option value="قرآن وتفسير">قرآن وتفسير</option>
+          <option value="فقه وعبادات">فقه وعبادات</option>
+          <option value="حديث شريف">حديث شريف</option>
+          <option value="سيرة وتزكية">سيرة وتزكية</option>
+        </select>
+        <input id="ls-media" type="text" dir="ltr" placeholder="رابط صوتي / فيديو (اختياري)" class="px-3 py-2 text-xs border border-neutral-300 rounded-xl" />
+        <textarea id="ls-summary" rows="3" required placeholder="ملخص الدرس..." class="sm:col-span-2 px-3 py-2 text-xs border border-neutral-300 rounded-xl"></textarea>
+        <button type="submit" class="sm:col-span-2 bg-emerald-800 text-white font-bold py-2.5 rounded-xl text-xs">إضافة الدرس</button>
+      </form>
+      <div id="admin-lessons" class="space-y-2.5"></div>
     </section>
 
     <section id="apanel-blog" class="apanel hidden glass border border-neutral-200 rounded-2xl p-5 shadow-sm space-y-5">
@@ -228,6 +247,7 @@ export function renderAdminHtml(rootDomain: string): string {
       document.getElementById('apanel-' + b.dataset.atab).classList.remove('hidden');
       document.querySelectorAll('.atab').forEach(x => { x.className = 'atab px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap ' + (x === b ? 'bg-neutral-950 text-white' : 'text-neutral-600'); });
       if (b.dataset.atab === 'support') loadSupportThreads();
+      if (b.dataset.atab === 'lessons') loadAdminLessons();
     });
 
     async function api(path, opts = {}) {
@@ -350,7 +370,7 @@ export function renderAdminHtml(rootDomain: string): string {
         try { platformSocials = JSON.parse(s.platform_socials || '[]'); } catch { platformSocials = []; }
         if (!Array.isArray(platformSocials) || !platformSocials.length) platformSocials = [{name:'تيك توك',url:'https://tiktok.com/@elkafi.app'},{name:'فيسبوك',url:'https://www.facebook.com/share/1DfHX5m6Pq/'},{name:'واتساب',url:'https://wa.me/message/QFMIRO5HVSGTN1'}];
         renderPlatformSocials();
-      } catch (e) { err.textContent = e.message; err.classList.remove('hidden'); }
+      } catch (e) { document.getElementById('admin-err-txt').textContent = e.message; err.classList.remove('hidden'); }
     }
 
     window.togglePlan = async (id, plan) => { await api('/api/admin/sites/' + id, { method: 'PATCH', body: JSON.stringify({ plan }) }); toast('تم التحديث'); loadAdmin(); };
@@ -362,6 +382,23 @@ export function renderAdminHtml(rootDomain: string): string {
     window.banUser = async (id, is_banned) => { await api('/api/admin/users/' + id, { method: 'PATCH', body: JSON.stringify({ is_banned }) }); toast('تم التحديث'); loadAdmin(); };
     window.upgradeUserSites = async (id, plan) => { await api('/api/admin/users/' + id + '/upgrade-all', { method: 'POST', body: JSON.stringify({ plan }) }); toast('تم التحديث'); loadAdmin(); };
     window.deletePost = async (id) => { await api('/api/admin/blog/' + id, { method: 'DELETE' }); toast('تم الحذف'); loadAdmin(); };
+
+        async function loadAdminLessons() {
+      try {
+        const data = await api('/api/admin/lessons');
+        document.getElementById('admin-lessons').innerHTML = (data.lessons || []).map(l =>
+          '<div class="p-3.5 rounded-xl border border-neutral-200 bg-white flex flex-wrap items-center justify-between gap-2 text-xs"><div><div class="font-bold text-sm">' + l.title + '</div><div class="text-neutral-500">' + l.scholar + ' • ' + l.category + '</div></div><button onclick="deleteLesson(\\'' + l.id + '\\')" class="px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700 font-bold">حذف</button></div>'
+        ).join('') || '<div class="text-xs text-neutral-400">لا توجد دروس مضافة بعد.</div>';
+      } catch {}
+    }
+    window.deleteLesson = async (id) => { await api('/api/admin/lessons/' + id, { method: 'DELETE' }); toast('تم الحذف'); loadAdminLessons(); };
+    document.getElementById('lesson-form').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await api('/api/admin/lessons', { method: 'POST', body: JSON.stringify({ title: document.getElementById('ls-title').value.trim(), scholar: document.getElementById('ls-scholar').value.trim(), category: document.getElementById('ls-cat').value, media_url: document.getElementById('ls-media').value.trim(), summary: document.getElementById('ls-summary').value.trim() }) });
+        e.target.reset(); toast('تمت إضافة الدرس'); loadAdminLessons();
+      } catch (err) { toast(err.message, 'err'); }
+    };
 
     document.getElementById('btn-ai-blog').onclick = async () => {
       const topic = document.getElementById('ai-blog-topic').value.trim(); if (!topic) return;

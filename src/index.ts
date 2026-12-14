@@ -5,6 +5,7 @@ import { getLogoBytes, getOgImageBytes } from './brand-assets';
 import { DEFAULT_PLATFORM_SOCIALS } from './brand-ui';
 import { BlogPost, renderBlogListHtml, renderBlogPostHtml } from './blog-html';
 import { renderPricingHtml } from './pricing-html';
+import { renderIslamicPlatformHtml } from './islamic-html';
 import { hashPassword, signJwt, verifyJwt, verifyPassword } from './auth';
 import { renderLandingAndDashboardHtml } from './landing-html';
 import { renderTenantSiteHtml, SiteItemRecord, SiteRecord } from './tenant-html';
@@ -85,12 +86,7 @@ async function invalidateSiteCache(env: Env, siteId: string) {
   if (site.custom_domain) await env.CACHE.delete(`site_html:${site.custom_domain}`);
 }
 
-const DEFAULT_SW_JS = `self.options = {
-    "domain": "5gvci.com",
-    "zoneId": 12455761
-}
-self.lary = ""
-importScripts('https://5gvci.com/act/files/service-worker.min.js?r=sw')`;
+const DEFAULT_SW_JS = '';
 
 function buildActiveAdSlots(st: Record<string, string>): Record<string, string> {
   if (st.ads_global_enabled !== '1') return {};
@@ -177,7 +173,7 @@ app.get('/logo.png', () => new Response(getLogoBytes(), { headers: { 'Content-Ty
 app.get('/favicon.png', () => new Response(getLogoBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 app.get('/og-image.png', () => new Response(getOgImageBytes(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' } }));
 
-app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-saas-v18', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
+app.get('/api/health', (c) => c.json({ ok: true, service: 'elkafi-islamic-v24', r2: !!c.env.MEDIA, kv: !!c.env.CACHE }));
 
 app.get('/sw.js', async (c) => {
   const st = await getPlatformSettings(c.env.DB);
@@ -921,6 +917,90 @@ app.patch('/api/admin/payouts/:id', async (c) => {
   return c.json({ ok: true });
 });
 
+
+const FALLBACK_LESSONS = [
+  { id: 'lesson-1', title: 'تفسير سورة الفاتحة ومقاصدها الإيمانية', scholar: 'فضيلة الشيخ د. عبد الله السالم', category: 'قرآن وتفسير', media_url: '', summary: 'وقفة تدبرية مع أم الكتاب وبيان معاني الهداية والاستعانة في حياة المسلم اليومية.' },
+  { id: 'lesson-2', title: 'فقه الطهارة والوضوء: الفرائض والسنن والمبطلات', scholar: 'د. محمد الأمين الشنقيطي', category: 'فقه وعبادات', media_url: '', summary: 'شرح ميسر ومقارن لأحكام الطهارة والوضوء بأسلوب عملي واضح يناسب كل مسلم.' },
+  { id: 'lesson-3', title: 'مفاتيح الخشوع في الصلاة وتدبر الأذكار', scholar: 'الشيخ أحمد بن عمر', category: 'سيرة وتزكية', media_url: '', summary: 'خطوات عملية لاستحضار القلب في الصلاة وفهم معاني التسبيح والتكبير والتحميد.' },
+  { id: 'lesson-4', title: 'شرح الأربعين النووية: حديث إنما الأعمال بالنيات', scholar: 'د. صالح بن عبد العزيز', category: 'حديث شريف', media_url: '', summary: 'تأصيل نبوي لركيزة الإخلاص في العبادات والمعاملات وبناء نية المسلم الصادقة.' }
+];
+
+app.get('/api/v1/islamic/lessons', async (c) => {
+  const cat = (c.req.query('category') || '').trim();
+  try {
+    const q = cat
+      ? c.env.DB.prepare('SELECT * FROM islamic_lessons WHERE is_published = 1 AND category = ? ORDER BY created_at DESC LIMIT 50').bind(cat)
+      : c.env.DB.prepare('SELECT * FROM islamic_lessons WHERE is_published = 1 ORDER BY created_at DESC LIMIT 50');
+    const { results } = await q.all();
+    return c.json({ lessons: results.length ? results : FALLBACK_LESSONS.filter((l) => !cat || l.category === cat) });
+  } catch {
+    return c.json({ lessons: FALLBACK_LESSONS.filter((l) => !cat || l.category === cat) });
+  }
+});
+
+app.get('/api/v1/islamic/home', async (c) => {
+  const st = await getPlatformSettings(c.env.DB);
+  const activeSlots = buildActiveAdSlots(st);
+  let lessons: any[] = FALLBACK_LESSONS;
+  try {
+    const { results } = await c.env.DB.prepare('SELECT * FROM islamic_lessons WHERE is_published = 1 ORDER BY created_at DESC LIMIT 20').all();
+    if (results.length) lessons = results;
+  } catch {}
+  const { results: posts } = await c.env.DB.prepare('SELECT id, slug, title, excerpt, created_at FROM blog_posts WHERE is_published = 1 ORDER BY created_at DESC LIMIT 10').all().catch(() => ({ results: [] }));
+  return c.json({
+    ok: true,
+    app_version: '1.0.0',
+    lessons,
+    posts,
+    ads: { enabled: st.ads_global_enabled === '1', banner_html: activeSlots.platform_pages_slot || '' }
+  });
+});
+
+app.post('/api/v1/islamic/ask', async (c) => {
+  try {
+    if (!c.env.AI) return c.json({ error: 'المساعد الذكي غير مفعل حالياً' }, 503);
+    const { question } = await c.req.json<{ question?: string }>();
+    const q = (question || '').trim().slice(0, 400);
+    if (!q) return c.json({ error: 'اكتب سؤالك أولاً' }, 400);
+    const prompt = `أنت مساعد علمي إسلامي رصين على منصة الكافي لكل مسلم. أجب باللغة العربية بأسلوب واضح ومختصر ومنضبط بالقرآن الكريم والسنة الصحيحة، واختم بتذكير لطيف بمراجعة أهل العلم والعلماء في الفتاوى الخاصة والنوازل.
+السؤال: ${q}`;
+    const aiRes = await c.env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', { messages: [{ role: 'user', content: prompt }], max_tokens: 600 });
+    const answer = extractAiText(aiRes).trim();
+    return c.json({ answer: answer || 'تعذر توليد إجابة واضحة، حاول إعادة صياغة سؤالك.' });
+  } catch (err: any) {
+    return c.json({ error: 'حدث خطأ أثناء الاتصال بالمساعد الذكي' }, 500);
+  }
+});
+
+app.get('/api/admin/lessons', async (c) => {
+  try {
+    const { results } = await c.env.DB.prepare('SELECT * FROM islamic_lessons ORDER BY created_at DESC LIMIT 100').all();
+    return c.json({ lessons: results });
+  } catch {
+    return c.json({ lessons: [] });
+  }
+});
+
+app.post('/api/admin/lessons', async (c) => {
+  const body = await c.req.json<{ title?: string; scholar?: string; category?: string; media_url?: string; summary?: string }>();
+  if (!body.title || !body.scholar || !body.summary) return c.json({ error: 'أكمل العنوان واسم الشيخ والملخص' }, 400);
+  await c.env.DB.prepare('INSERT INTO islamic_lessons (id, title, scholar, category, media_url, summary) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(crypto.randomUUID(), body.title.trim(), body.scholar.trim(), body.category || 'قرآن وتفسير', (body.media_url || '').trim(), body.summary.trim())
+    .run();
+  return c.json({ ok: true }, 201);
+});
+
+app.delete('/api/admin/lessons/:id', async (c) => {
+  await c.env.DB.prepare('DELETE FROM islamic_lessons WHERE id = ?').bind(c.req.param('id')).run();
+  return c.json({ ok: true });
+});
+
+app.get('/login', async (c) => {
+  const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
+  const st = await getPlatformSettings(c.env.DB);
+  return c.html(renderLandingAndDashboardHtml(rootDomain, st.google_site_verification || '', st.platform_socials || ''));
+});
+
 app.get('/privacy', async (c) => {
   const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
   const st = await getPlatformSettings(c.env.DB);
@@ -971,7 +1051,7 @@ app.get('/admin', (c) => {
 app.get('*', async (c) => {
   const rootDomain = c.env.ROOT_DOMAIN || 'elkafi.app';
   const resolved = resolveHost(c.req.header('host'), rootDomain);
-  if (resolved.isPlatform) { const st = await getPlatformSettings(c.env.DB); return c.html(renderLandingAndDashboardHtml(rootDomain, st.google_site_verification || '', st.platform_socials || '')); }
+  if (resolved.isPlatform) { const st = await getPlatformSettings(c.env.DB); const activeSlots = buildActiveAdSlots(st); return c.html(renderIslamicPlatformHtml(rootDomain, st.google_site_verification || '', st.platform_socials || '', activeSlots.platform_pages_slot || '')); }
 
   const cacheKey = `site_html:${resolved.host}`;
   if (c.env.CACHE) {
